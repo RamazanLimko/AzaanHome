@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=AzaanHome Kiosk
+Comment=Shows the AzaanHome screen fullscreen
+Exec=/bin/bash -c "$HOME/azaanhome/deploy/kiosk/azaan-kiosk.sh"
+X-GNOME-Autostart-enabled=true

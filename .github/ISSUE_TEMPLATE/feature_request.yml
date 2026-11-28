@@ -1,0 +1,11 @@
+name: Feature request
+description: An idea for AzaanHome
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like?
+      description: Describe the idea and the situation where it helps.
+    validations:
+      required: true

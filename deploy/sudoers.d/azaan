@@ -1,0 +1,9 @@
+# Commands the AzaanHome backend may run as root without a password.
+# Replace "azaan" below with the desktop user that runs the service (e.g. "pi"), then install with:
+#   sudo install -m 0440 deploy/sudoers.d/azaan /etc/sudoers.d/azaan && sudo visudo -c
+azaan ALL=(root) NOPASSWD: /usr/bin/timedatectl set-timezone *, \
+                           /usr/bin/timedatectl set-time *, \
+                           /usr/bin/timedatectl set-ntp true, \
+                           /usr/bin/timedatectl set-ntp false, \
+                           /usr/bin/systemctl restart systemd-timesyncd, \
+                           /usr/bin/raspi-config nonint do_wifi_country *

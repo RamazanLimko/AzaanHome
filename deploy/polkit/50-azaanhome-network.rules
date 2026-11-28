@@ -1,0 +1,13 @@
+// AzaanHome: lets the desktop user's app manage Wi-Fi (scan, connect, forget) from its background service too.
+// Raspberry Pi OS allows this only for the session at the screen; the app runs as a systemd user service.
+// deploy/install.sh replaces @USER@ and installs this file into /etc/polkit-1/rules.d/.
+polkit.addRule(function(action, subject) {
+    if (subject.user == "@USER@" && (
+            action.id == "org.freedesktop.NetworkManager.network-control" ||
+            action.id == "org.freedesktop.NetworkManager.wifi.scan" ||
+            action.id == "org.freedesktop.NetworkManager.enable-disable-wifi" ||
+            action.id == "org.freedesktop.NetworkManager.settings.modify.own" ||
+            action.id == "org.freedesktop.NetworkManager.settings.modify.system")) {
+        return polkit.Result.YES;
+    }
+});

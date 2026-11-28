@@ -1,0 +1,31 @@
+name: Release
+
+# Push a tag like v1.2.0 (matching __version__ and a "## [1.2.0]" section in CHANGELOG.md) to publish a release.
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Tests
+        run: |
+          pip install -e ".[dev]"
+          python -m pytest -q
+      - name: Build
+        run: tools/build_release.sh "$GITHUB_REF_NAME"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" "dist/azaanhome-$VERSION.tar.gz" dist/SHA256SUMS \
+            --title "AzaanHome $VERSION" --notes-file dist/NOTES.md --verify-tag

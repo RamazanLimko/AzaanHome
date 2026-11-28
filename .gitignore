@@ -1,0 +1,24 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+.venv/
+build/
+dist/
+config/settings.json
+config/alarms.json
+config/auth.json
+config/state.json
+config/audio_names.json
+config/weather.json
+config/backups/
+# a development checkout keeps its own data next to the program: never committed
+data/prayer_times.csv
+data/audio/*
+!data/audio/README.md
+data/sounds/*
+!data/sounds/README.md
+config/google_client.json
+config/google_token.json
+config/calendar_cache.json
+config/google_accounts.json

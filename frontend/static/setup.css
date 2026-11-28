@@ -1,0 +1,83 @@
+/* AzaanHome – setup guide (first start). A centred card over the home screen; uses the tokens from app.css and
+   the controls from settings.css. */
+
+.setup { position: fixed; inset: 0; z-index: 35; display: grid; place-items: center; padding: 1rem;
+  background: radial-gradient(120% 90% at 20% 0%, var(--bg-2), var(--bg) 60%); }
+.setup[hidden] { display: none; }
+
+.g-card { width: min(56rem, 100%); max-height: 100%; display: flex; flex-direction: column;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 1.2rem;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.35); overflow: hidden; }
+body.osk-open .g-card { max-height: calc(100vh - var(--osk-height, 40vh) - 1.5rem); }
+body.osk-open .setup { place-items: start center; }
+
+.g-head { display: flex; align-items: center; gap: 0.9rem; padding: 0.8rem 1.2rem 0; flex: none; }
+.g-step { font-size: 0.8rem; color: var(--muted); letter-spacing: 0.04em; white-space: nowrap; }
+.g-dots { display: flex; gap: 0.35rem; flex: 1; }
+.g-dots i { flex: 1; max-width: 3rem; height: 0.3rem; border-radius: 99px; background: var(--surface-2); }
+.g-dots i.past { background: var(--emerald); opacity: 0.6; }
+.g-dots i.on { background: var(--gold); }
+.g-close { width: var(--touch); height: var(--touch); border-radius: 50%; border: 1px solid var(--line); background: transparent;
+  color: var(--muted); font-size: 1.1rem; flex: none; }
+
+.g-title { margin: 0.6rem 1.2rem 0.3rem; font-size: 1.6rem; font-weight: 700; flex: none; }
+.g-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0.2rem 1.2rem 1rem;
+  display: flex; flex-direction: column; gap: 0.7rem; }
+.g-foot { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1.2rem; border-top: 1px solid var(--line); flex: none; }
+.g-spacer { flex: 1; }
+.g-foot .s-btn { min-width: 7.5rem; justify-content: center; }
+.g-skip { background: transparent; border-color: transparent; color: var(--muted); }
+
+.g-text { margin: 0; line-height: 1.5; }
+.g-tip { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.g-hero { font-family: "Noto Naskh Arabic", "Noto Sans Arabic", serif; font-size: 2.6rem; color: var(--gold); text-align: center;
+  margin: 0.4rem 0 0.2rem; }
+.g-list { margin: 0; padding-left: 1.3rem; line-height: 1.7; }
+.g-box { background: var(--surface); border: 1px solid var(--line); border-radius: 0.8rem; padding: 0.7rem 0.9rem;
+  display: flex; flex-direction: column; gap: 0.4rem; }
+.g-clock { font-size: 1.6rem; }
+.g-volrow { display: flex; align-items: center; gap: 0.7rem; }
+.g-volrow .s-range { flex: 1; }
+.g-vol { min-width: 3.5rem; text-align: right; color: var(--muted); }
+.g-pin { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+
+.g-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; }
+.g-choice { display: flex; flex-direction: column; gap: 0.3rem; text-align: left; padding: 0.8rem 0.9rem; min-height: 5.5rem;
+  border-radius: 0.9rem; border: 1px solid var(--line); background: var(--surface); color: var(--text); font: inherit; }
+.g-choice.active { border-color: var(--gold-line); background: var(--gold-soft); }
+.g-choice-title { font-weight: 700; }
+.g-choice-text { font-size: 0.82rem; color: var(--muted); }
+
+.g-check { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+.g-check li { display: flex; gap: 0.8rem; align-items: flex-start; padding: 0.6rem 0.8rem; border-radius: 0.8rem;
+  background: var(--surface); border: 1px solid var(--line); }
+.g-check li > span:last-child { display: flex; flex-direction: column; }
+.g-mark { width: 1.8rem; height: 1.8rem; border-radius: 50%; display: grid; place-items: center; flex: none; font-weight: 700; }
+.g-check .ok .g-mark { background: var(--emerald-soft); color: var(--emerald); }
+.g-check .todo .g-mark { background: var(--amber-bg); color: var(--amber); }
+.g-sub { font-size: 0.85rem; color: var(--muted); }
+
+/* Wi-Fi list (also in Settings → Wi-Fi) */
+.s-wifi, .s-calc { display: flex; flex-direction: column; gap: 0.6rem; }
+.s-wifi-list .s-list-item.active { border-color: var(--emerald); }
+.s-list-item.static { cursor: default; }
+.s-wifi-bars { display: inline-flex; align-items: flex-end; gap: 0.15rem; height: 1.1rem; flex: none; }
+.s-wifi-bars i { width: 0.28rem; border-radius: 1px; background: var(--surface-2); }
+.s-wifi-bars i:nth-child(1) { height: 25%; }
+.s-wifi-bars i:nth-child(2) { height: 50%; }
+.s-wifi-bars i:nth-child(3) { height: 75%; }
+.s-wifi-bars i:nth-child(4) { height: 100%; }
+.s-wifi-bars i.on { background: var(--emerald); }
+.s-wifi-form { display: flex; flex-direction: column; gap: 0.6rem; }
+
+@media (max-aspect-ratio: 1/1), (max-width: 700px) {
+  .g-choices { grid-template-columns: 1fr; }
+  .g-choice { min-height: 0; }
+  .g-pin { grid-template-columns: 1fr; }
+  .g-title { font-size: 1.35rem; }
+}
+@media (max-height: 520px) {
+  .setup { padding: 0.4rem; }
+  .g-title { font-size: 1.25rem; margin-top: 0.3rem; }
+  .g-hero { font-size: 2rem; }
+}

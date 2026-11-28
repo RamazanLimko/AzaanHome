@@ -1,0 +1,390 @@
+/* AzaanHome – home screen. Sizes scale with the viewport so one layout fits 800×480 … 1280×720
+   (and phones/tablets on the LAN). 1rem ≈ 17px on 800×480, ≈ 26px on 1280×720. */
+
+/* Dark theme, tuned brighter for HDMI panels with a weak backlight: lighter background and cards,
+   near-white text, brighter secondary text and accents, past prayers less faded. */
+:root {
+  --bg: #12252b;
+  --bg-2: #1a333b;
+  --surface: rgba(255, 255, 255, 0.085);
+  --surface-2: rgba(255, 255, 255, 0.14);
+  --line: rgba(255, 255, 255, 0.15);
+  --text: #fffbf2;
+  --muted: #c0d0d2;
+  --faint: #8ea4a9;
+  --gold: #f0c96a;
+  --gold-soft: rgba(240, 201, 106, 0.22);
+  --gold-line: rgba(240, 201, 106, 0.55);
+  --emerald: #52e6b3;
+  --emerald-soft: rgba(82, 230, 179, 0.15);
+  --red: #e5484d;
+  --red-bg: #4a1517;
+  --amber: #f0a43a;
+  --amber-bg: #4a3212;
+  --blue: #5aa9ff;
+  --blue-bg: #13304f;
+  --radius: 0.9rem;
+  --touch: max(56px, 2.9rem);
+  --pattern-opacity: 0.07;
+  --past-opacity: 0.7;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #f6f2e8;
+  --bg-2: #ede6d4;
+  --surface: rgba(0, 0, 0, 0.035);
+  --surface-2: rgba(0, 0, 0, 0.07);
+  --line: rgba(0, 0, 0, 0.1);
+  --text: #1d2a2c;
+  --muted: #5d6e70;
+  --faint: #95a2a3;
+  --gold: #9a7420;
+  --gold-soft: rgba(154, 116, 32, 0.14);
+  --gold-line: rgba(154, 116, 32, 0.4);
+  --emerald: #13866a;
+  --emerald-soft: rgba(19, 134, 106, 0.09);
+  --red-bg: #fbe1e1;
+  --amber-bg: #fdecd2;
+  --blue-bg: #dcebfd;
+  --pattern-opacity: 0.06;
+  --past-opacity: 0.5;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+
+html { font-size: clamp(12px, min(2.15vw, 3.6vh), 34px); height: 100%; }
+
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 20% 0%, var(--bg-2), var(--bg) 60%);
+  color: var(--text);
+  font-family: "Noto Sans", "Noto Sans Arabic", "Noto Naskh Arabic", "DejaVu Sans", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  display: flex;
+  flex-direction: column;
+}
+
+/* subtle eight-point star pattern */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--pattern-opacity);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23d8b45a' stroke-width='1.2'%3E%3Cpath d='M40 10 49 31 70 40 49 49 40 70 31 49 10 40 31 31Z'/%3E%3Crect x='22' y='22' width='36' height='36' transform='rotate(45 40 40)'/%3E%3Crect x='22' y='22' width='36' height='36'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 5.5rem 5.5rem;
+}
+
+.no-pattern body::before { display: none; }
+
+.kiosk, .kiosk * { cursor: none !important; user-select: none; -webkit-user-select: none; }
+
+button { font: inherit; color: inherit; cursor: pointer; }
+
+/* ------------------------------------------------------------------ banners */
+
+.banners { display: flex; flex-direction: column; gap: 0.2rem; padding: 0.4rem 0.8rem 0; position: relative; z-index: 2; flex: none; }
+.banners:empty { display: none; }
+.banner {
+  display: flex; align-items: center; gap: 0.55rem;
+  min-height: 1.75rem; padding: 0.2rem 0.75rem;
+  border-radius: 0.55rem; font-size: 0.78rem; line-height: 1.2;
+  border-left: 0.28rem solid;
+}
+.banner::before { content: "!"; font-weight: 800; width: 1.15rem; height: 1.15rem; border-radius: 50%;
+  display: grid; place-items: center; font-size: 0.72rem; flex: none; color: #fff; }
+.banner.error { background: var(--red-bg); border-color: var(--red); }
+.banner.error::before { background: var(--red); }
+.banner.warning { background: var(--amber-bg); border-color: var(--amber); }
+.banner.warning::before { background: var(--amber); color: #2a1a00; }
+.banner.info { background: var(--blue-bg); border-color: var(--blue); }
+.banner.info::before { content: "i"; background: var(--blue); }
+
+/* ------------------------------------------------------------------ layout */
+
+.home {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  grid-template-rows: minmax(0, 1fr); /* never taller than the screen */
+  gap: 1.1rem;
+  padding: 0.7rem 1.1rem 0.7rem;
+  position: relative;
+  z-index: 1;
+}
+
+.left { display: flex; flex-direction: column; min-width: 0; min-height: 0; gap: 0.55rem; overflow: hidden; }
+.left > * { flex: none; }
+.right { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+
+/* ------------------------------------------------------------------ clock and dates */
+
+/* The clock takes all the height the other cards leave free and grows until it fills the column width
+   (or that height, whichever comes first): bigger on big screens, smaller when banners or the Stop card need room.
+   --clock-w is the clock's width in em, measured by app.js (≈ 2.84 for bold "88:88" + seconds in Noto Sans). */
+.clock-box { flex: 1 1 0; min-height: 3rem; container-type: size; display: flex; align-items: center; }
+.left > .clock-box { flex: 1 1 0; }
+.clock { display: flex; align-items: flex-start; line-height: 0.8; letter-spacing: -0.02em;
+  font-size: 6rem; /* browsers without container units */
+  font-size: min(98cqw / var(--clock-w, 2.84), 122cqh); }
+.hm { font-size: 1em; font-weight: 700; }
+.sec-wrap { display: flex; flex-direction: column; margin-left: 0.06em; padding-top: 0.02em; gap: 0.04em; line-height: 1; }
+.sec { font-size: 0.3em; font-weight: 600; color: var(--gold); }
+.ampm { font-size: 0.15em; color: var(--muted); font-weight: 700; letter-spacing: 0.05em; }
+
+/* the dates open the calendar */
+.dates { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; padding: 0.1rem 0; margin: 0;
+  border: 0; background: none; text-align: left; border-radius: 0.5rem; -webkit-tap-highlight-color: transparent; }
+.dates:active { background: var(--surface); }
+.greg { font-size: 1.1rem; }
+.hijri { font-size: 1.1rem; color: var(--gold); }
+
+/* ------------------------------------------------------------------ calendar and weather boxes */
+
+/* two boxes of equal width side by side; when one is switched off the other takes the whole row */
+.info-row { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0.55rem; }
+.info-row:not(:has(> :not([hidden]))) { display: none; }
+.info-box[hidden] { display: none; }
+.info-box { display: flex; align-items: center; gap: 0.6rem; min-width: 0; padding: 0.4rem 0.75rem;
+  text-align: left; color: var(--text); font: inherit; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.info-box:active { background: var(--surface-2); }
+
+/* never wider than its box: the description shortens ("…"), icon and temperature stay whole */
+.weather .w-icon { width: 2.4rem; height: 2.4rem; flex: none; }
+.weather-text { display: flex; flex-direction: column; align-items: flex-start; line-height: 1.05; min-width: 0; }
+.weather-temp { font-size: 1.8rem; font-weight: 600; white-space: nowrap; }
+.weather-sub { font-size: 0.78rem; line-height: 1.15; color: var(--muted); max-width: 100%; overflow: hidden;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; } /* up to 2 lines */
+.weather.stale .weather-temp { color: var(--muted); }
+.w-icon svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round; }
+.w-icon .w-sun { stroke: var(--gold); }
+.w-icon .w-drop { stroke: var(--blue); }
+.w-icon .w-bolt { stroke: var(--amber); }
+.w-icon .w-flake { stroke-width: 2.6; }
+
+/* forecast (opened from the weather button) */
+.s-modal.w-modal { width: min(46rem, 100%); }
+.w-forecast h4 { margin: 0.9rem 0 0.4rem; font-size: 0.85rem; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+.w-now { display: flex; align-items: center; gap: 0.9rem; }
+.w-now .w-icon.big { width: 4.2rem; height: 4.2rem; }
+.w-now-temp { font-size: 2.6rem; line-height: 1; }
+.w-now-text { color: var(--muted); }
+.w-now-details { margin-left: auto; text-align: right; font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+.w-hours { display: flex; gap: 0.35rem; overflow-x: auto; padding-bottom: 0.3rem; overscroll-behavior-x: contain; }
+.w-hour { flex: none; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-width: 3.6rem;
+  padding: 0.4rem 0.3rem; border-radius: 0.7rem; background: var(--surface); font-size: 0.85rem; }
+.w-hour .w-icon { width: 1.7rem; height: 1.7rem; }
+.w-h-time { color: var(--muted); font-size: 0.75rem; }
+.w-rain { color: var(--blue); font-size: 0.72rem; min-height: 1em; }
+.w-days { display: flex; flex-direction: column; gap: 0.25rem; }
+.w-day { display: grid; grid-template-columns: 7.5rem 1.8rem 1fr 2.8rem 6.2rem; align-items: center; gap: 0.5rem;
+  padding: 0.3rem 0.6rem; border-radius: 0.6rem; background: var(--surface); font-size: 0.9rem; }
+.w-day .w-icon { width: 1.6rem; height: 1.6rem; }
+.w-d-name { font-weight: 600; }
+.w-d-text { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.w-d-temps { text-align: right; white-space: nowrap; }
+.w-min { color: var(--muted); }
+.w-source { margin: 0.8rem 0 0; font-size: 0.75rem; color: var(--faint); }
+.w-source.stale { color: var(--amber); }
+.w-offline { margin: 0 0 0.7rem; padding: 0.45rem 0.7rem; border-radius: 0.6rem; background: var(--amber-bg);
+  border: 1px solid var(--amber); font-size: 0.85rem; }
+/* title on top, only the forecast scrolls, Close in its own row below it (it never covers the content) */
+.s-modal.w-modal { display: flex; flex-direction: column; overflow: hidden; }
+.w-modal > .w-forecast { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 0.2rem; }
+.w-modal > .s-modal-actions { flex: none; margin-top: 0.6rem; }
+
+/* fewer pixels for the countdown when banners need room (the clock shrinks by itself) */
+body[data-banners="2"] .countdown, body[data-banners="3"] .countdown, body[data-banners="many"] .countdown { font-size: 2.4rem; }
+
+/* ------------------------------------------------------------------ next prayer / playing cards */
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.next-card { padding: 0.65rem 1rem 0.75rem; }
+.next-head { display: flex; align-items: baseline; gap: 0.55rem; font-size: 1.05rem; flex-wrap: wrap; }
+.next-tag { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.14em; color: var(--muted);
+  border: 1px solid var(--line); padding: 0.08rem 0.45rem; border-radius: 99px; align-self: center; }
+.next-name { font-weight: 650; }
+.next-time { color: var(--muted); }
+.countdown { font-size: 3rem; font-weight: 300; line-height: 1.1; margin-top: 0.1rem; color: var(--emerald); }
+.progress { height: 0.3rem; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: 0.4rem; }
+.progress > div { height: 100%; width: 0; background: linear-gradient(90deg, var(--emerald), var(--gold)); border-radius: 99px;
+  transition: width 0.9s linear; }
+
+.stop {
+  display: flex; align-items: center; gap: 1rem; text-align: left;
+  min-height: max(96px, 5.6rem); padding: 0.7rem 1rem;
+  background: var(--red); border-color: transparent; color: #fff;
+  box-shadow: 0 0 0 0.25rem rgba(229, 72, 77, 0.22);
+  animation: pulse 2s ease-in-out infinite;
+}
+.stop[hidden], .next-card[hidden], .next-event[hidden], .nav-btn[hidden] { display: none; }
+.stop-icon { width: max(56px, 3.2rem); height: max(56px, 3.2rem); border-radius: 50%; background: rgba(255, 255, 255, 0.18);
+  display: grid; place-items: center; flex: none; }
+.stop-icon svg { width: 45%; height: 45%; fill: #fff; }
+.stop-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
+.stop-what { font-size: 1.35rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stop-label { font-size: 0.85rem; opacity: 0.85; }
+.stop:active { transform: scale(0.985); }
+@keyframes pulse { 50% { box-shadow: 0 0 0 0.6rem rgba(229, 72, 77, 0.1); } }
+
+/* ------------------------------------------------------------------ chips (iqama, reminder, forbidden) */
+
+/* chips have a fixed height, so the row is clipped by whole chips: at most two rows (one on short screens) */
+.chips { --chip-h: 1.65rem; display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.chips:empty { display: none; }
+.chip { display: inline-flex; align-items: center; gap: 0.45rem; height: var(--chip-h); padding: 0 0.7rem; border-radius: 99px;
+  white-space: nowrap; max-width: 100%; overflow: hidden;
+  font-size: 0.8rem; background: var(--surface); border: 1px solid var(--line); }
+.chip b { font-weight: 650; }
+.chip.iqama { border-color: var(--emerald); }
+.chip.reminder { border-color: var(--gold); }
+.chip.forbidden { border-color: var(--red); background: var(--red-bg); }
+.chip.ramadan { border-color: var(--gold); background: var(--gold-soft); }
+.chip.ramadan b { color: var(--gold); }
+.chip.islamic { border-color: var(--gold-line); color: var(--gold); }
+.chip.timer { border-color: var(--emerald); }
+.chip.muted { border-color: var(--amber); background: var(--amber-bg); }
+.chip.qibla { color: var(--muted); }
+
+/* ------------------------------------------------------------------ dua while the azaan plays */
+
+.left > .dua { flex: 0 1 auto; min-height: 2.4rem; overflow-y: auto; }
+.left > .chips { flex: none; max-height: calc(2 * var(--chip-h) + 0.35rem); overflow: hidden; }
+body.playing .chips { display: none; } /* while audio plays: Stop card, dua and buttons first */
+.dua { padding: 0.45rem 0.9rem; font-family: "Noto Naskh Arabic", "Noto Sans Arabic", "DejaVu Sans", serif;
+  font-size: 1.05rem; line-height: 1.75; text-align: center; color: var(--text); }
+body[data-banners="2"] .dua, body[data-banners="3"] .dua, body[data-banners="many"] .dua { font-size: 0.9rem; line-height: 1.6; }
+.dua[hidden] { display: none; }
+
+/* ------------------------------------------------------------------ night mode */
+
+.dim { position: fixed; inset: 0; z-index: 30; }
+.dim[hidden] { display: none; }
+body.night { --pattern-opacity: 0.02; }
+.nav-btn.icon { padding: 0; width: var(--touch); justify-content: center; }
+
+/* ------------------------------------------------------------------ navigation */
+
+.nav { display: flex; align-items: center; gap: 0.5rem; margin-top: auto; padding-top: 0.2rem; }
+.nav-btn {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  min-height: var(--touch); padding: 0 1.05rem;
+  border-radius: 99px; border: 1px solid var(--line); background: var(--surface);
+  font-size: 0.92rem; color: var(--muted);
+}
+.nav-btn svg { width: 1.15rem; height: 1.15rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.nav-btn:active { background: var(--surface-2); }
+.conn { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--emerald); opacity: 0.6; margin-left: auto; }
+.conn.down { background: var(--red); opacity: 1; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: 0.25; } }
+
+/* ------------------------------------------------------------------ prayer list */
+
+/* The rows share the whole column height and the text grows with the space each row gets:
+   row height = (list height - gaps) / number of rows (--rows, set by app.js), text = 42 % of that,
+   but never wider than the column allows (cqw) and within 1.1rem … 4rem. */
+.prayers {
+  --rows: 7;
+  --gap: 0.3rem;
+  list-style: none; margin: 0; padding: 0;
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column; justify-content: center; gap: var(--gap);
+  container-type: size;
+}
+.row {
+  flex: 1 1 0;
+  min-height: 1.9rem;
+  max-height: 9rem;
+  display: grid;
+  grid-template-columns: 1fr auto auto auto auto;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0 0.75em;
+  border-radius: 0.75rem;
+  background: var(--surface);
+  border: 1px solid transparent;
+  font-size: 1.18rem; /* browsers without container units */
+  font-size: clamp(1.1rem, min((100cqh - (var(--rows) - 1) * var(--gap)) / var(--rows) * 0.42, 6.4cqw), 4rem);
+}
+.row .name { font-weight: 550; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+.row .tag { font-size: 0.55em; text-transform: uppercase; letter-spacing: 0.12em; color: var(--gold); font-weight: 700; }
+.row .time { min-width: 3.1em; text-align: right; white-space: nowrap; }
+.row .bell { width: 1em; height: 1em; color: var(--faint); }
+/* the bell is a button: invisible padding makes the touch target ~2× the icon without changing the layout */
+.row button.bell { box-sizing: content-box; padding: 0.45em; margin: -0.45em; border: 0; border-radius: 50%;
+  background: transparent; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.row button.bell:active { background: var(--surface-2); }
+.row button.bell:disabled { opacity: 0.5; }
+.row button.play { width: 1.1em; height: 1.1em; box-sizing: content-box; padding: 0.4em; margin: -0.4em; border: 0;
+  border-radius: 50%; background: transparent; color: var(--emerald); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.row button.play svg { width: 100%; height: 100%; display: block; fill: none; stroke: currentColor; stroke-width: 1.8;
+  stroke-linejoin: round; }
+.row button.play svg path { fill: currentColor; }
+.row button.play:active { background: var(--surface-2); }
+.row button.play[aria-disabled="true"] { color: var(--faint); opacity: 0.55; }
+.row:has(button.play:active) { filter: none; }
+.row .bell svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.row.azaan .bell { color: var(--muted); }
+.row.past { opacity: var(--past-opacity); }
+.row.current { background: var(--gold-soft); border-color: var(--gold-line); }
+.row.next { border-color: var(--emerald); background: var(--emerald-soft); }
+.row.next .time { color: var(--emerald); font-weight: 600; }
+.row.extra .name { font-weight: 450; color: var(--muted); }
+.row { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.row:active { filter: brightness(1.25); }
+.row:has(button.bell:active) { filter: none; } /* pressing the bell only highlights the bell */
+
+/* ------------------------------------------------------------------ toast */
+
+.toast { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); z-index: 60;
+  padding: 0.6rem 1.1rem; border-radius: 0.7rem; background: var(--bg-2); border: 1px solid var(--line);
+  box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.35); font-size: 0.9rem; }
+.toast[hidden] { display: none; }
+
+/* ------------------------------------------------------------------ short landscape screens (800×480, 1024×600)
+
+   Compact cards so the clock keeps its size; while audio plays the Stop card and the dua replace the boxes. */
+@media (max-height: 640px) and (min-aspect-ratio: 1/1) {
+  .left { gap: 0.4rem; }
+  .greg, .hijri { font-size: 1rem; }
+  .next-card { padding: 0.4rem 0.85rem 0.5rem; }
+  .countdown { font-size: 2.5rem; }
+  .info-box { padding: 0.3rem 0.65rem; }
+  .weather .w-icon, .next-event svg { width: 2rem; height: 2rem; }
+  .weather-temp { font-size: 1.55rem; }
+  .weather-sub { -webkit-line-clamp: 1; }
+  .left > .chips { max-height: var(--chip-h); }
+  body.playing .info-row { display: none; }
+}
+
+/* ------------------------------------------------------------------ portrait (vertical screens, phones on the LAN) */
+
+/* one column: clock, dates, next prayer, calendar + weather, prayer times, buttons. The prayer list takes the
+   height that is left (rows never below touch size); on short screens the page scrolls instead. */
+@media (max-aspect-ratio: 1/1) {
+  html { font-size: clamp(12px, min(3.9vw, 2.3vh), 26px); }
+  body { overflow-y: auto; }
+  .home { flex: 1 0 auto; display: flex; flex-direction: column; gap: 0.8rem; }
+  .left { display: contents; }
+  .left > .clock-box { flex: none; min-height: 0; container-type: inline-size; justify-content: center; margin-top: 0.4rem; }
+  .clock { font-size: min(98cqw / var(--clock-w, 2.84), 16vh); }
+  .dates { align-items: center; align-self: center; text-align: center; padding: 0.1rem 0.8rem; }
+  .right { order: 5; flex: 1 0 auto; }
+  .prayers { --row-min: max(48px, 2.3rem); min-height: calc(var(--rows) * (var(--row-min) + var(--gap))); }
+  .row { min-height: var(--row-min); }
+  .nav { order: 10; margin-top: 0; }
+  .w-day { grid-template-columns: 5.2rem 1.5rem 1fr 2.4rem 4.6rem; gap: 0.35rem; font-size: 0.82rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stop, .conn.down { animation: none; }
+  .progress > div { transition: none; }
+}

@@ -1,0 +1,95 @@
+/* AzaanHome – calendar screen. FullCalendar's own styles are injected by its bundle; these map them onto the
+   app's tokens (dark/light theme) and make the controls touch-sized. */
+
+.calendar { --fc-border-color: var(--line); --fc-page-bg-color: var(--bg); --fc-neutral-bg-color: var(--surface);
+  --fc-neutral-text-color: var(--muted); --fc-today-bg-color: rgba(240, 201, 106, 0.07); --fc-now-indicator-color: var(--red);
+  --fc-event-bg-color: #3a7bd5; --fc-event-border-color: #3a7bd5; --fc-event-text-color: #fff;
+  --fc-list-event-hover-bg-color: var(--surface-2); --fc-highlight-color: var(--emerald-soft);
+  --fc-small-font-size: 0.8rem; }
+
+.c-top h2 { overflow: hidden; text-overflow: ellipsis; flex: 0 1 auto; }
+.c-title-hijri { flex: 1; min-width: 0; color: var(--gold); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-status { font-size: 0.8rem; color: var(--amber); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40%; }
+.c-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap;
+  padding: 0.45rem 0.9rem; border-bottom: 1px solid var(--line); flex: none; }
+.c-nav { display: flex; gap: 0.4rem; }
+.c-arrow { min-width: var(--touch); font-size: 1.4rem; padding: 0; }
+.c-views button { min-width: 5.5rem; }
+.c-cal { flex: 1; min-height: 0; padding: 0.3rem 0.6rem 0.6rem; }
+
+/* FullCalendar inside the app */
+.calendar .fc { color: var(--text); font-size: 0.92rem; }
+.calendar .fc .fc-col-header-cell-cushion, .calendar .fc .fc-daygrid-day-number { color: var(--text); text-decoration: none; padding: 0.35rem 0.5rem; }
+.calendar .fc .fc-timegrid-slot { height: 2.1rem; }
+.calendar .fc .fc-timegrid-slot-label-cushion, .calendar .fc .fc-timegrid-axis-cushion { color: var(--muted); font-size: 0.8rem; }
+.calendar .fc .fc-day-today .fc-daygrid-day-number { color: var(--gold); font-weight: 700; }
+.calendar .fc-event { border-radius: 0.4rem; padding: 0.05rem 0.25rem; cursor: pointer; }
+.calendar .fc-event.fc-readonly { opacity: 0.9; }
+.calendar .fc .fc-daygrid-more-link { color: var(--muted); }
+.calendar .fc .fc-popover { background: var(--bg-2); border-color: var(--line); }
+.calendar .fc .fc-popover-header { background: var(--surface-2); color: var(--text); }
+
+/* Hijri dates (gold): left in each month cell, under the day heading in the week and day views */
+.calendar .fc .fc-daygrid-day-top { flex-direction: row; }
+.calendar .fc .fc-daygrid-day-number { flex: 1; min-width: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 0.3rem; }
+.calendar .c-hijri { color: var(--gold); font-size: 0.78rem; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.calendar .c-hijri-first { font-weight: 700; }
+.calendar .c-hijri-now { font-weight: 700; }
+.calendar .c-greg { flex: none; margin-left: auto; }
+.calendar .fc-day-other .c-hijri { opacity: 0.6; }
+.calendar .fc .fc-col-header-cell-cushion { display: block; max-width: 100%; overflow: hidden; }
+.calendar .fc-daygrid-day .c-hijri-first, .calendar .fc-daygrid-day .c-hijri { white-space: normal;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; line-height: 1.2; }
+.calendar .c-head { display: flex; flex-direction: column; align-items: center; line-height: 1.25; min-width: 0; max-width: 100%; }
+.calendar .c-head .c-hijri { max-width: 100%; }
+.c-day-hijri { margin: 0 0 0.2rem; color: var(--gold); font-size: 1.05rem; }
+
+/* prayer times: a thin gold band with its label, behind the events (does not take space from them) */
+.calendar .fc .fc-bg-event.fc-prayer { background: var(--gold-soft); opacity: 1; border-top: 2px solid var(--gold); }
+.calendar .fc-prayer-label { position: absolute; top: 0.05rem; right: 0.3rem; font-size: 0.72rem; font-weight: 600;
+  color: var(--gold); white-space: nowrap; pointer-events: none; max-width: calc(100% - 0.6rem); overflow: hidden; text-overflow: ellipsis; }
+.calendar .fc-prayer-hijri { font-weight: 400; }
+
+/* day panel (tap a day) */
+.c-day h4 { margin: 0.6rem 0 0.35rem; font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+.c-prayers { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.35rem; }
+.c-prayer { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.4rem 0.65rem; border-radius: 0.6rem;
+  background: var(--surface); }
+.c-prayer strong { color: var(--gold); font-variant-numeric: tabular-nums; }
+.c-events { display: flex; flex-direction: column; gap: 0.3rem; }
+.c-event { display: flex; gap: 0.7rem; align-items: center; text-align: left; padding: 0.45rem 0.7rem; border-radius: 0.6rem;
+  border: none; border-left: 4px solid var(--ev, #3a7bd5); background: var(--surface); color: var(--text); font: inherit; }
+.c-ev-time { color: var(--muted); font-size: 0.82rem; white-space: nowrap; min-width: 6.5rem; }
+.c-ev-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-detail p { margin: 0.3rem 0; }
+.c-desc { white-space: pre-wrap; color: var(--muted); max-height: 12rem; overflow-y: auto; }
+
+/* calendar box on the home screen (layout shared with the weather box: .info-box in app.css) */
+.next-event.has-event { border-left: 4px solid var(--ev, var(--gold)); }
+.next-event svg { width: 2.2rem; height: 2.2rem; flex: none; fill: none; stroke: var(--gold); stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round; }
+.next-event-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; gap: 0.1rem; }
+.next-event-title { font-weight: 600; overflow: hidden; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } /* up to 2 lines */
+.next-event-when { font-size: 0.8rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (max-aspect-ratio: 1/1) {
+  .c-views button { min-width: 0; padding: 0 0.6rem; }
+}
+
+/* event editor */
+.c-editor { display: flex; flex-direction: column; gap: 0.5rem; }
+.c-editor label { display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.82rem; color: var(--muted); }
+.c-editor .c-row { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+.c-editor .c-row > * { flex: 1 1 8rem; }
+.c-editor .c-check { flex-direction: row; align-items: center; gap: 0.5rem; color: var(--text); font-size: 0.95rem; }
+.c-editor .c-check input { width: 1.4rem; height: 1.4rem; }
+.c-editor textarea { min-height: 4.5rem; }
+.c-note { font-size: 0.8rem; color: var(--amber); }
+.c-connect { white-space: nowrap; }
+
+/* settings: Google accounts */
+.c-account { cursor: default; }
+.c-acc-head { margin: 0.8rem 0 0.2rem; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+.c-tips { margin: 0.3rem 0 0.6rem; padding-left: 1.2rem; font-size: 0.9rem; line-height: 1.45; }
+.c-tips li { margin: 0.25rem 0; }

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark light">
+  <title>AzaanHome</title>
+  <link rel="stylesheet" href="/static/app.css">
+  <link rel="stylesheet" href="/static/settings.css">
+  <link rel="stylesheet" href="/static/calendar.css">
+  <link rel="stylesheet" href="/static/alarms.css">
+  <link rel="stylesheet" href="/static/setup.css">
+</head>
+<body>
+  <div id="banners" class="banners" aria-live="polite"></div>
+
+  <main class="home">
+    <section class="left">
+      <div class="clock-box">
+        <div class="clock" aria-label="Current time">
+          <span id="clock-hm" class="hm">--:--</span><span class="sec-wrap"><span id="clock-s" class="sec">--</span><span id="clock-ampm" class="ampm"></span></span>
+        </div>
+      </div>
+      <button id="dates" class="dates" type="button" aria-label="Date – tap for the calendar">
+        <span id="greg" class="greg"></span>
+        <span id="hijri" class="hijri" dir="ltr"></span>
+      </button>
+
+      <div id="next-card" class="card next-card">
+        <div class="next-head">
+          <span class="next-tag">Next</span>
+          <span id="next-name" class="next-name" dir="auto">–</span>
+          <span id="next-time" class="next-time"></span>
+        </div>
+        <div id="countdown" class="countdown">--:--</div>
+        <div class="progress" aria-hidden="true"><div id="progress-bar"></div></div>
+      </div>
+
+      <button id="stop" class="card stop" type="button" hidden>
+        <span class="stop-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></span>
+        <span class="stop-text">
+          <span id="stop-what" class="stop-what" dir="auto"></span>
+          <span class="stop-label">Tap to stop</span>
+        </span>
+      </button>
+
+      <div id="dua" class="card dua" dir="rtl" lang="ar" hidden></div>
+
+      <div class="info-row">
+        <button id="next-event" class="card info-box next-event" type="button" aria-label="Calendar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>
+          <span class="next-event-text">
+            <span id="next-event-title" class="next-event-title" dir="auto">Calendar</span>
+            <span id="next-event-when" class="next-event-when">Prayer times by date</span>
+          </span>
+        </button>
+        <button id="weather" class="card info-box weather" type="button" hidden aria-label="Weather – tap for the forecast">
+          <span id="weather-icon" class="w-icon" aria-hidden="true"></span>
+          <span class="weather-text">
+            <span id="weather-temp" class="weather-temp">--°</span>
+            <span id="weather-sub" class="weather-sub"></span>
+          </span>
+        </button>
+      </div>
+
+      <div id="chips" class="chips"></div>
+
+      <nav class="nav">
+        <button id="open-alarms" class="nav-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 1.5M5 4 2.5 6.5M19 4l2.5 2.5"/></svg>
+          <span>Alarms</span>
+          <span id="next-alarm" class="nav-badge" hidden></span>
+        </button>
+        <button id="open-settings" class="nav-btn" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"/></svg>
+          <span>Settings</span>
+          <span id="update-badge" class="nav-badge" hidden>Update</span>
+        </button>
+        <button id="open-calendar" class="nav-btn icon" type="button" aria-label="Calendar" title="Calendar" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/></svg>
+        </button>
+        <button id="mute-btn" class="nav-btn icon" type="button" aria-label="Mute azaan" title="Mute azaan">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg>
+        </button>
+        <span id="conn" class="conn" title="Connected"></span>
+      </nav>
+    </section>
+
+    <section class="right">
+      <ul id="prayers" class="prayers" aria-label="Prayer times"></ul>
+    </section>
+  </main>
+
+  <div id="settings" class="settings" hidden></div>
+  <div id="alarms" class="settings alarms" hidden></div>
+  <div id="calendar" class="settings calendar" hidden></div>
+  <div id="setup" class="setup" hidden></div>
+
+  <div id="ring" class="ring" hidden role="alertdialog" aria-labelledby="ring-label">
+    <div class="ring-inner">
+      <svg class="ring-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2.5 1.5M5 4 2.5 6.5M19 4l2.5 2.5"/></svg>
+      <div id="ring-time" class="ring-time"></div>
+      <div id="ring-label" class="ring-label" dir="auto"></div>
+      <div class="ring-actions">
+        <button id="ring-snooze" class="ring-btn snooze" type="button">Snooze<small id="ring-snooze-min"></small></button>
+        <button id="ring-stop" class="ring-btn stop" type="button">Stop</button>
+      </div>
+    </div>
+  </div>
+  <div id="dim" class="dim" hidden aria-hidden="true"></div>
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="/static/app.js"></script>
+  <script src="/static/keyboard.js"></script>
+  <script src="/static/ui.js"></script>
+  <script src="/static/parts.js"></script>
+  <script src="/static/vendor/qrcode-generator/qrcode.js"></script>
+  <script src="/static/settings.js"></script>
+  <script src="/static/setup.js"></script>
+  <script src="/static/alarms.js"></script>
+  <script src="/static/vendor/fullcalendar/index.global.min.js"></script>
+  <script src="/static/calendar.js"></script>
+</body>
+</html>

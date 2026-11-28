@@ -1,0 +1,24 @@
+# AzaanHome backend as a systemd *user* service (runs as the desktop user, so it can use the
+# PipeWire/PulseAudio session for USB speakers). deploy/install.sh fills in:
+#   @APP_DIR@   the program that runs (a release: <base>/current, which updates switch; or a git checkout)
+#   @DATA_DIR@  the user's settings, audio and timetable (kept across updates), normally ~/.local/share/azaanhome
+#   @EXEC@      <base>/launcher.sh for a release (rolls back a failed update), else the venv's python -m azaan
+# and enables it with "systemctl --user enable --now azaan" plus "loginctl enable-linger" (start at boot).
+[Unit]
+Description=AzaanHome prayer times, azaan and screen UI
+After=network-online.target pipewire.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@APP_DIR@
+Environment=AZAAN_HOME=@DATA_DIR@
+Environment=PYTHONPATH=@APP_DIR@/backend
+Environment=PYTHONUNBUFFERED=1
+ExecStart=@EXEC@
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=default.target

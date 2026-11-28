@@ -1,0 +1,79 @@
+/* AzaanHome – alarm screen, ringing overlay, home-screen alarm extras. Uses the tokens from app.css. */
+
+/* ------------------------------------------------------------------ alarm screen */
+
+.a-body { flex: 1; min-height: 0; display: flex; }
+.a-panel { flex: 1; max-width: 46rem; margin: 0 auto; }
+
+.a-card { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.55rem; padding-right: 0.9rem;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.a-card.off { opacity: 0.55; }
+.a-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 1rem; padding: 0.6rem 0.9rem;
+  background: none; border: none; text-align: left; min-height: calc(var(--touch) + 1rem); }
+.a-time { font-size: 2.4rem; font-weight: 300; min-width: 4.6ch; font-variant-numeric: tabular-nums; }
+.a-lines { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.a-label { font-size: 1rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.a-sub { font-size: 0.8rem; color: var(--muted); }
+.a-next { font-size: 0.8rem; color: var(--emerald); }
+.a-card.off .a-next { color: var(--muted); }
+.a-toggle { flex: none; }
+.a-empty { text-align: center; padding: 1rem 0.5rem; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.a-empty p { margin: 0; }
+
+.a-timepick { display: flex; align-items: center; gap: 0.4rem; }
+.a-timepick .s-step-value { min-width: 3.4rem; font-size: 1.5rem; font-weight: 300; }
+.a-colon { font-size: 1.6rem; color: var(--muted); }
+
+.a-days { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.a-day { min-width: max(56px, 3.2rem); min-height: var(--touch); border-radius: 99px; border: 1px solid var(--line);
+  background: transparent; color: var(--muted); font-size: 0.88rem; }
+.a-day[aria-pressed="true"] { background: var(--emerald); border-color: transparent; color: #04241a; font-weight: 650; }
+.a-delete { margin: 0.4rem 0 1rem; }
+
+.a-modes { display: flex; width: 100%; margin-bottom: 0.7rem; }
+.a-modes button { flex: 1; }
+.a-big { font-size: 4.2rem; font-weight: 300; text-align: center; font-variant-numeric: tabular-nums; line-height: 1.1; padding: 0.4rem 0; }
+.a-big-sub { text-align: center; color: var(--muted); font-size: 0.9rem; }
+.a-center { justify-content: center !important; }
+.a-presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.45rem; }
+.a-presets .s-btn { width: 100%; }
+
+/* prayer chooser wraps on small screens */
+.alarms .s-seg { max-width: 100%; }
+
+/* ------------------------------------------------------------------ home: next alarm badge, snoozed chip */
+
+.nav-badge { white-space: nowrap; font-size: 0.78rem; color: var(--gold); border: 1px solid var(--gold-line); border-radius: 99px;
+  padding: 0.05rem 0.45rem; font-variant-numeric: tabular-nums; }
+.nav-badge[hidden] { display: none; }
+button.chip { font: inherit; font-size: 0.8rem; color: inherit; cursor: pointer; }
+.chip.snoozed { border-color: var(--blue); }
+
+/* ------------------------------------------------------------------ ringing overlay */
+
+.ring { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 1rem;
+  background: radial-gradient(90% 80% at 50% 30%, #1d3a33, #08110f 70%); }
+.ring[hidden] { display: none; }
+.ring-inner { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; width: min(40rem, 100%); }
+.ring-icon { width: 3.4rem; height: 3.4rem; fill: none; stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round;
+  animation: shake 1.2s ease-in-out infinite; }
+.ring-time { font-size: 6rem; font-weight: 300; line-height: 1; font-variant-numeric: tabular-nums; color: #f3efe4; }
+.ring-label { font-size: 1.5rem; color: var(--gold); text-align: center; max-width: 100%; overflow-wrap: anywhere; }
+.ring-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; width: 100%; margin-top: 1rem; }
+.ring-btn { min-height: max(96px, 5.5rem); border-radius: 1.2rem; border: none; font-size: 1.6rem; font-weight: 700;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem; }
+.ring-btn small { font-size: 0.85rem; font-weight: 500; opacity: 0.8; }
+.ring-btn.snooze { background: rgba(255, 255, 255, 0.12); color: #f3efe4; }
+.ring-btn.stop { background: var(--red); color: #fff; }
+.ring-btn:active { transform: scale(0.98); }
+@keyframes shake { 0%, 100% { transform: rotate(0); } 10%, 30% { transform: rotate(-12deg); } 20%, 40% { transform: rotate(12deg); } 50% { transform: rotate(0); } }
+
+@media (max-aspect-ratio: 1/1) {
+  .ring-time { font-size: 4.5rem; }
+  .ring-actions { grid-template-columns: 1fr; }
+  .a-time { font-size: 2rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ring-icon { animation: none; }
+}

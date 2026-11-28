@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "azaanhome"
+dynamic = ["version"]
+description = "Prayer times, azaan and alarm clock appliance for the Raspberry Pi"
+license = "GPL-3.0-or-later"
+license-files = ["LICENSE"]
+authors = [{ name = "Ramazan Limko" }]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["hijridate>=2.3", "fastapi>=0.100", "uvicorn>=0.23", "websockets>=11"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.24"]
+
+[tool.setuptools]
+package-dir = { "" = "backend" }
+
+[tool.setuptools.dynamic]
+version = { attr = "azaan.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["backend", "tests"]

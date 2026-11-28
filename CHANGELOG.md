@@ -5,9 +5,10 @@ and versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATC
 
 ## [Unreleased]
 
-## [1.0.0]
+## [0.9.0] - 2026-11-28
 
-First public release of AzaanHome, free software under the GNU GPL v3 or later.
+First public **beta** of AzaanHome, free software under the GNU GPL v3 or later. Please report problems as GitHub
+issues; version 1.0.0 follows after testing.
 
 ### Highlights
 - Home screen with a large clock, Gregorian and Hijri date, next prayer countdown, calendar and weather; adapts to

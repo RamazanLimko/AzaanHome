@@ -1,9 +1,11 @@
 name: Release
 
 # Push a tag like v1.2.0 (matching __version__ and a "## [1.2.0]" section in CHANGELOG.md) to publish a release.
+# If a tag push does not start it, run it by hand on the tag: gh workflow run release.yml --ref v1.2.0
 on:
   push:
     tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -20,7 +22,7 @@ jobs:
         run: |
           pip install -e ".[dev]"
           python -m pytest -q
-      - name: Build
+      - name: Build (only for a version tag)
         run: tools/build_release.sh "$GITHUB_REF_NAME"
       - name: Publish
         env:

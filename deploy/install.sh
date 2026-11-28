@@ -62,8 +62,9 @@ if [ "$SYSTEM" = 1 ]; then
   # The browser: keep the Chromium that is already installed; otherwise "chromium" (Debian, Raspberry Pi OS Trixie)
   # and only where that does not exist the older "chromium-browser" (on Trixie that name is a placeholder or an old
   # Bookworm build and must not be chosen).
-  installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "ok installed"; }
-  available() { apt-cache policy "$1" 2>/dev/null | grep -q 'Candidate: [0-9]'; }
+  # (grep reads all of apt's output: with "grep -q" apt would get SIGPIPE, which pipefail counts as a failure)
+  installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep "ok installed" >/dev/null; }
+  available() { apt-cache policy "$1" 2>/dev/null | grep 'Candidate: [0-9]' >/dev/null; }
   if installed chromium; then BROWSER_PKG=chromium
   elif installed chromium-browser; then BROWSER_PKG=chromium-browser
   elif available chromium; then BROWSER_PKG=chromium
@@ -189,7 +190,7 @@ cat <<EOF
   Screen on the Pi:      http://localhost:8080
   From other devices:    http://${IP:-<pi-address>}:8080   (also shown with a QR code in Settings > Access & backup)
   Your data:             $DATA_DIR (settings, audio, timetable; kept across updates)
-  Azaan recordings:      upload them in Settings > Audio (or put them into $DATA_DIR/data/audio)
+  Azaan recordings:      included (Abdulkadir Sehitoglu); upload others in Settings > Audio
   Prayer times:          upload your mosque's timetable in Settings > Prayer times
   Logs:                  journalctl --user -u azaan -f
   Reboot once to start the fullscreen screen and apply the permissions:  sudo reboot

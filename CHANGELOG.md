@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATC
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-11-28
+
+### Fixed
+- Installer: the Chromium check of 0.9.1 still chose "chromium-browser" on Trixie, because the installer's strict
+  shell mode (pipefail) counted an early-stopping grep as a failure. Now tested end to end on Debian 13.
+
 ## [0.9.1] - 2026-11-28
 
 ### Fixed

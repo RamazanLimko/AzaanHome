@@ -3,8 +3,9 @@
    week and day views; tapping a day shows its prayer times and events. "Go to date" jumps to any date.
    Every day also shows its Hijri date from /api/hijri: the same method, adjustment and month names as the home
    screen; with "change at Maghrib" the Maghrib band marks where the next Hijri day begins.
-   Google Calendar events come from /api/calendar/* (see calendar_google.py); without a connection the calendar
-   still works for the prayer times. */
+   Events come from the calendars on this device (always there; repetition and reminders) and from Google
+   Calendar when connected (/api/calendar/*). Alarms are shown as ⏰ entries and open in the alarm editor; an
+   event's reminder rings like an alarm. */
 (() => {
   "use strict";
 
@@ -72,7 +73,23 @@
     },
   };
 
-  // Google Calendar events (empty until connected; filled in by the Google part)
+  // alarms (also prayer-relative ones) as small ⏰ entries; a tap opens the alarm editor
+  const ALARM_MINUTES = 15;
+  const alarmSource = {
+    id: "alarms",
+    events: async (info, ok) => {
+      try {
+        const list = await api("GET", `/api/calendar/alarms?start=${encodeURIComponent(info.startStr)}&end=${encodeURIComponent(info.endStr)}`);
+        ok(list.map((a) => {
+          const start = new Date(a.at);
+          return { id: `a-${a.id}-${a.at}`, title: `⏰ ${a.label}`, start, end: new Date(start.getTime() + ALARM_MINUTES * 60000),
+            classNames: ["fc-alarm"], extendedProps: { alarm: a } };
+        }));
+      } catch { ok([]); }
+    },
+  };
+
+  // events of this device's calendars and of Google Calendar (when connected)
   const googleSource = {
     id: "google",
     events: async (info, ok) => {
@@ -88,7 +105,8 @@
 
   function toFcEvent(e) {
     return {
-      id: `g-${e.calendar_key}-${e.id}`, title: e.title || "(no title)", start: e.start, end: e.end, allDay: e.all_day,
+      id: `g-${e.calendar_key}-${e.id}`, title: `${e.reminder != null ? "🔔 " : ""}${e.title || "(no title)"}`,
+      start: e.start, end: e.end, allDay: e.all_day,
       backgroundColor: e.color || undefined, borderColor: e.color || undefined,
       classNames: e.editable ? [] : ["fc-readonly"], extendedProps: { google: e },
     };
@@ -106,7 +124,7 @@
 
   // ================================================================= open / close
 
-  const writable = () => (status && status.connected ? status.calendars.filter((c) => c.writable && !c.hidden) : []);
+  const writable = () => (status ? status.calendars.filter((c) => c.writable && !c.hidden) : []);
 
   async function open(dateIso) {
     if (!(await ensureAuth())) return;
@@ -135,11 +153,8 @@
     const header = h("header", { class: "s-top c-top" },
       h("button", { type: "button", class: "s-back", onclick: close }, "‹ Home"),
       titleEl, titleHijri, statusEl,
-      status && status.connected ? null : h("button", { type: "button", class: "s-btn c-connect", onclick: () => {
-        close(); window.AzaanSettings && window.AzaanSettings.open("calendar");
-      } }, "Connect Google"),
       h("button", { type: "button", class: "s-btn", onclick: goToDate }, "Go to date"),
-      writable().length ? h("button", { type: "button", class: "s-btn primary", onclick: () => openEditor(null, calendar.getDate()) }, "+ New event") : null);
+      h("button", { type: "button", class: "s-btn primary", onclick: () => addNew(calendar.getDate(), false) }, "+ New"));
     viewSeg = h("div", { class: "s-seg c-views", role: "radiogroup" }, VIEWS.map(([id, label]) =>
       h("button", { type: "button", role: "radio", "data-v": id, onclick: () => setView(id) }, label)));
     const toolbar = h("div", { class: "c-toolbar" },
@@ -171,19 +186,24 @@
         workWeek: { type: "timeGrid", duration: { weeks: 1 }, hiddenDays: [0, 6] },
         dayGridMonth: { dayMaxEvents: 3 },
       },
-      eventSources: startView === "dayGridMonth" ? [googleSource] : [prayerSource, googleSource],
+      eventSources: startView === "dayGridMonth" ? [googleSource, alarmSource] : [prayerSource, googleSource, alarmSource],
       dayCellContent: dayCell,
       dayHeaderContent: dayHeader,
+      // alarms: one line "⏰ 07:30 Wake up" (their short block has no room for two)
+      eventContent: (arg) => (arg.event.extendedProps.alarm
+        ? { domNodes: [h("div", { class: "fc-alarm-line" }, `⏰ ${arg.event.extendedProps.alarm.time} ${arg.event.extendedProps.alarm.label}`)] }
+        : true),
       datesSet: onDatesSet,
       dateClick: (info) => {
-        // time grid: a tap on a slot creates an event there; month view: the day panel
-        if (!info.allDay && info.view.type !== "dayGridMonth" && writable().length) openEditor(null, info.date, true);
+        // time grid: a tap on a slot adds an event or an alarm there; month view: the day panel
+        if (!info.allDay && info.view.type !== "dayGridMonth") addNew(info.date, true);
         else openDay(info.date);
       },
       eventClick: (info) => {
         info.jsEvent.preventDefault();
         const p = info.event.extendedProps;
         if (p.google) showEvent(p.google);
+        if (p.alarm) editAlarm(p.alarm.id);
       },
       eventDidMount: (info) => {
         const p = info.event.extendedProps;
@@ -329,8 +349,10 @@
       h("p", {}, when),
       e.location ? h("p", { dir: "auto" }, `📍 ${e.location}`) : null,
       e.description ? h("p", { class: "c-desc", dir: "auto" }, e.description) : null,
+      e.local && e.repeat !== "none" ? h("p", {}, `🔁 ${REPEAT_TEXT[e.repeat]}${e.repeat_until ? ` until ${longDate(dateOf(e.repeat_until))}` : ""}`) : null,
+      e.local && e.reminder != null ? h("p", {}, `🔔 ${reminderText(e.reminder)} – rings like an alarm`) : null,
       e.calendar_name ? h("p", { class: "s-hint" },
-        `Calendar: ${e.calendar_name}${status && status.accounts && status.accounts.length > 1 ? ` (${e.account})` : ""}${e.editable ? "" : " (read only)"}`) : null);
+        `Calendar: ${e.calendar_name}${e.local ? " (this device)" : status && status.accounts && status.accounts.length > 1 ? ` (${e.account})` : ""}${e.editable ? "" : " (read only)"}`) : null);
     const actions = [["Close", null, e.editable ? "" : "primary"]];
     if (e.editable) actions.unshift(["Delete", "delete", "danger"]), actions.push(["Edit", "edit", "primary"]);
     const choice = await modal(e.title || "(no title)", body, actions);
@@ -339,10 +361,18 @@
   }
 
   async function deleteEvent(e) {
-    const what = e.recurring ? "Only this occurrence of the repeating event is deleted." : "It is removed from your Google Calendar.";
-    if (!(await confirmBox(`Delete “${e.title || "(no title)"}”?`, what, "Delete", "danger"))) return;
+    let scope = "this";
+    if (e.local && e.recurring) {
+      scope = await modal(`Delete “${e.title || "(no title)"}”?`, h("p", {}, "It repeats. Delete only this day, or every repetition?"),
+        [["Cancel", null], ["Only this day", "this", "danger"], ["All", "all", "danger"]]);
+      if (!scope) return;
+    } else {
+      const what = e.recurring ? "Only this occurrence of the repeating event is deleted."
+        : e.local ? "It is removed from this device." : "It is removed from your Google Calendar.";
+      if (!(await confirmBox(`Delete “${e.title || "(no title)"}”?`, what, "Delete", "danger"))) return;
+    }
     try {
-      await api("DELETE", `/api/calendar/events/${encodeURIComponent(e.calendar_key)}/${encodeURIComponent(e.id)}`);
+      await api("DELETE", `/api/calendar/events/${encodeURIComponent(e.calendar_key)}/${encodeURIComponent(e.id)}?scope=${scope}`);
       toast("Event deleted");
       calendar.refetchEvents();
     } catch (err) { showError(err); }
@@ -356,7 +386,10 @@
     const cals = writable();
     if (!ev && !cals.length) return;
     let start, end, allDay = !!(ev && ev.all_day);
-    if (ev) {
+    if (ev && ev.local && ev.recurring) { // a repetition changes the whole series: edit it from its first day
+      start = dateOf(ev.series_start);
+      end = dateOf(ev.series_end); // all-day: the stored end is the last day itself
+    } else if (ev) {
       start = dateOf(ev.start);
       end = ev.all_day ? new Date(dateOf(ev.end).getTime() - 86400000) : new Date(ev.end || ev.start);
     } else {
@@ -383,6 +416,17 @@
     const notes = h("textarea", { class: "s-input s-textarea", maxlength: 4000, placeholder: "Notes", dir: "auto" });
     notes.value = ev ? ev.description : "";
     const timeRow = h("div", { class: "c-row" }, sTime, eTime);
+    // this device's calendars: repetition and a reminder (rings like an alarm)
+    const repeatSel = h("select", { class: "s-select" }, REPEATS.map(([v, t]) => h("option", { value: v, selected: v === ((ev && ev.repeat) || "none") }, t)));
+    const until = inp("date", (ev && ev.repeat_until) || "");
+    const untilRow = h("label", {}, "Repeat until (empty: no end)", until);
+    const reminderSel = h("select", { class: "s-select" }, REMINDERS.map(([v, t]) => h("option", { value: v, selected: String(v) === String(ev && ev.reminder != null ? ev.reminder : "") }, t)));
+    const localBox = h("div", { class: "c-local" },
+      h("div", { class: "c-row" }, h("label", {}, "Repeat", repeatSel), h("label", {}, "Reminder", reminderSel)), untilRow);
+    const isLocal = () => calSel.value.startsWith("local|");
+    const syncLocal = () => { localBox.hidden = !isLocal(); untilRow.hidden = repeatSel.value === "none"; };
+    calSel.addEventListener("change", syncLocal);
+    repeatSel.addEventListener("change", syncLocal);
 
     const fillPrayers = async () => {
       const [y, m, d] = sDate.value.split("-").map(Number);
@@ -406,6 +450,7 @@
       else eDate.value = sDate.value;
     });
     syncAllDay();
+    syncLocal();
     fillPrayers();
 
     const err = h("div");
@@ -414,8 +459,9 @@
       h("label", {}, "Calendar", calSel),
       h("label", { class: "c-check" }, allDayBox, "All day"),
       h("div", { class: "c-row" }, h("label", {}, "Starts", sDate), h("label", {}, "Ends", eDate)),
-      timeRow, prayerSel, location, notes,
-      ev && ev.recurring ? h("p", { class: "c-note" }, "This is a repeating event: only this occurrence is changed.") : null,
+      timeRow, prayerSel, localBox, location, notes,
+      ev && ev.recurring ? h("p", { class: "c-note" }, ev.local ? "This event repeats: changes apply to every repetition."
+        : "This is a repeating event: only this occurrence is changed.") : null,
       err);
     const saved = await modal(ev ? "Edit event" : "New event", body, [["Cancel", false], ["Save", async () => {
       const payload = {
@@ -424,6 +470,11 @@
         end: allDayBox.checked ? eDate.value : `${eDate.value}T${eTime.value}`,
         location: location.value, description: notes.value,
       };
+      if (isLocal()) {
+        payload.repeat = repeatSel.value;
+        payload.repeat_until = repeatSel.value === "none" ? "" : until.value;
+        payload.reminder = reminderSel.value === "" ? null : Number(reminderSel.value);
+      }
       try {
         if (ev) await api("PATCH", `/api/calendar/events/${encodeURIComponent(ev.calendar_key)}/${encodeURIComponent(ev.id)}`, payload);
         else await api("POST", "/api/calendar/events", payload);
@@ -439,6 +490,30 @@
   }
 
   const toMin = (t) => { const [a, b] = String(t || "0:0").split(":").map(Number); return a * 60 + b; };
+
+  const REPEATS = [["none", "Does not repeat"], ["daily", "Every day"], ["weekly", "Every week"], ["monthly", "Every month"], ["yearly", "Every year"]];
+  const REPEAT_TEXT = { daily: "Every day", weekly: "Every week", monthly: "Every month", yearly: "Every year" };
+  const REMINDERS = [["", "No reminder"], [0, "At the start"], [5, "5 min before"], [10, "10 min before"], [15, "15 min before"],
+    [30, "30 min before"], [60, "1 hour before"], [120, "2 hours before"], [1440, "1 day before"]];
+  const reminderText = (m) => (m === 0 ? "At the start" : m % 1440 === 0 ? `${m / 1440} day(s) before` : m % 60 === 0 ? `${m / 60} hour(s) before` : `${m} min before`);
+
+  // ================================================================= add: event or alarm
+
+  async function addNew(at, exactTime) {
+    const when = exactTime ? `${longDate(at)} · ${fmtTime(at)}` : longDate(at);
+    const choice = await modal("Add", h("p", {}, when), [["Cancel", null], ["⏰ Alarm", "alarm"], ["📅 Event", "event", "primary"]]);
+    if (choice === "event") openEditor(null, at, exactTime);
+    if (choice === "alarm") {
+      const t = exactTime ? at : (() => { const d = new Date(at); d.setHours(7, 0, 0, 0); return d; })();
+      editAlarm(null, { time: hm(t), repeat: "once", date: isoDate(t), label: "Alarm" });
+    }
+  }
+
+  // the alarm editor of the Alarms screen, opened on top of the calendar; back here afterwards
+  function editAlarm(id, preset) {
+    if (!window.AzaanAlarms || !window.AzaanAlarms.openEditor) return;
+    window.AzaanAlarms.openEditor(id, preset, () => { if (calendar) calendar.refetchEvents(); });
+  }
 
   window.AzaanCalendar = { open, close, isOpen: () => !root.hidden };
 })();

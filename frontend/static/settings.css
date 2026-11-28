@@ -6,6 +6,7 @@
   background: var(--bg);
 }
 .settings[hidden] { display: none; }
+.settings.on-top { z-index: 25; } /* the alarm editor opened from the calendar */
 
 /* ------------------------------------------------------------------ top bar */
 

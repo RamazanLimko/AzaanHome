@@ -814,12 +814,16 @@
       catch (e) { box.replaceChildren(statusLine("error", e.message)); return; }
       box.replaceChildren(...calendarAccount(calStatus));
       calsBox.replaceChildren(...calendarList(calStatus, c));
+      localBox.replaceChildren(...localCalendars(calStatus, c, load));
+      defaultBox.replaceChildren(...defaultCalendar(calStatus, c));
     };
-    const calsBox = h("div");
+    const calsBox = h("div"), localBox = h("div"), defaultBox = h("div");
     load();
     return [
-      section("Google accounts", null, box),
-      section("Calendars", "Which calendars are shown, and where new events go.", calsBox),
+      section("Calendars on this device", "Your own calendars, stored only on this device – no account needed. Events can repeat and have a reminder that rings like an alarm.", localBox),
+      section("New events", null, defaultBox),
+      section("Google accounts", "Optional: also show and edit your Google calendars.", box),
+      section("Google calendars", "Which Google calendars are shown.", calsBox),
       section("Home screen", null,
         field("Show the next event", toggle(() => c.show_next, (v) => (c.show_next = v), { rerender: false }),
           "A box next to the weather (other devices without the PIN only see \"Busy\"). Off: no box; the calendar opens from the date or the calendar icon at the bottom.")),
@@ -914,13 +918,13 @@
   }
 
   function calendarList(st, c) {
-    if (!st.connected) return [statusLine("muted", "Sign in first.")];
-    if (!st.calendars.length) return [statusLine("muted", "No calendars yet – they appear after the first sync.")];
+    if (!st.connected) return [statusLine("muted", "Not connected – sign in above to show your Google calendars here.")];
+    const google = st.calendars.filter((x) => !x.local);
+    if (!google.length) return [statusLine("muted", "No calendars yet – they appear after the first sync.")];
     const multi = st.accounts.length > 1;
-    const writable = st.calendars.filter((x) => x.writable);
     const out = [];
     for (const a of st.accounts) {
-      const cals = st.calendars.filter((x) => x.account === a.email);
+      const cals = google.filter((x) => x.account === a.email);
       if (!cals.length) continue;
       if (multi) out.push(h("h4", { class: "c-acc-head" }, a.email));
       out.push(...cals.map((cal) => field(cal.name,
@@ -929,11 +933,55 @@
         }, { rerender: false }),
         `${cal.primary ? "Primary · " : ""}${cal.writable ? "can add events" : "read only"}`)));
     }
-    if (writable.length) {
-      out.push(field("New events go to", select(writable.map((x) => [x.key, multi && x.name !== x.account ? `${x.name} (${x.account})` : x.name]),
-        () => c.default_calendar || st.default_calendar, (v) => (c.default_calendar = v))));
-    }
     return out;
+  }
+
+  // the calendar new events go to: one of this device's or a writable Google calendar
+  function defaultCalendar(st, c) {
+    const writable = st.calendars.filter((x) => x.writable);
+    const name = (x) => (x.local ? `${x.name} (this device)` : `${x.name} (${x.account})`);
+    return [field("New events go to", select(writable.map((x) => [x.key, name(x)]),
+      () => c.default_calendar || st.default_calendar, (v) => (c.default_calendar = v)))];
+  }
+
+  // calendars on this device: show/hide, rename, colour, add, delete (saved at once; show/hide with Save)
+  function localCalendars(st, c, reload) {
+    const colors = (meta && meta.calendar_colors) || ["#3a7bd5", "#0b8043", "#e67c73", "#f6bf26", "#8e24aa", "#039be5"];
+    const editCal = async (cal) => {
+      const nameIn = h("input", { type: "text", class: "s-input", value: cal ? cal.name : "", maxlength: 60, placeholder: "Name, e.g. Family" });
+      let color = cal ? cal.color : colors[(st.local_calendars.length) % colors.length];
+      const swatches = h("div", { class: "c-swatches" });
+      const drawSwatches = () => swatches.replaceChildren(...colors.map((col) => h("button", { type: "button",
+        class: `c-swatch${col === color ? " on" : ""}`, style: `background:${col}`, "aria-label": col,
+        onclick: () => { color = col; drawSwatches(); } })));
+      drawSwatches();
+      const err = h("div");
+      const actions = [["Cancel", false]];
+      if (cal && st.local_calendars.length > 1) actions.push(["Delete", "delete", "danger"]);
+      actions.push(["Save", async () => {
+        try {
+          if (cal) await api("PATCH", `/api/calendar/local/${encodeURIComponent(cal.key)}`, { name: nameIn.value, color });
+          else await api("POST", "/api/calendar/local", { name: nameIn.value, color });
+          return true;
+        } catch (e) { err.replaceChildren(statusLine("error", e.messages ? e.messages.join(" ") : String(e))); return false; }
+      }, "primary"]);
+      const r = await modal(cal ? "Edit calendar" : "New calendar", h("div", { class: "c-editor" }, nameIn, h("div", { class: "s-label" }, "Colour"), swatches, err), actions);
+      if (r === "delete") {
+        if (!(await confirmBox(`Delete “${cal.name}”?`, "The calendar and all its events are removed from this device.", "Delete", "danger"))) return;
+        try { await api("DELETE", `/api/calendar/local/${encodeURIComponent(cal.key)}`); toast("Calendar deleted"); } catch (e) { showError(e); }
+      } else if (r) toast("Calendar saved");
+      reload();
+    };
+    return [
+      ...st.local_calendars.map((cal) => h("div", { class: "c-local-cal" },
+        h("span", { class: "c-dot", style: `background:${cal.color}` }),
+        h("span", { class: "c-local-name", dir: "auto" }, cal.name),
+        toggle(() => !c.hidden.includes(cal.key), (v) => {
+          c.hidden = v ? c.hidden.filter((x) => x !== cal.key) : [...c.hidden, cal.key];
+        }, { rerender: false }),
+        button("Edit", () => editCal(cal)))),
+      h("div", { class: "s-row-wrap" }, button("+ New calendar", () => editCal(null), "primary")),
+    ];
   }
 
   window.AzaanSettings = { open, close, isOpen: () => !root.hidden };

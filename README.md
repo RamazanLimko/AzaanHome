@@ -52,8 +52,9 @@ after installing, go through [`docs/PI_CHECKLIST.md`](docs/PI_CHECKLIST.md) once
 - Once or on weekdays, skip next, snooze, gradual volume increase, automatic stop, own sounds.
 - The azaan has priority; a coinciding alarm waits, a banner says so, and it rings afterwards.
 - Kitchen timer and stopwatch.
-- **Calendar** with your Google Calendar: month, week, work week and day views with the prayer times drawn in,
-  prayer times for any date, create/edit/delete events, and the next event on the home screen.
+- **Calendar** on the device – several calendars with their own colours, repeating events, reminders that ring
+  like an alarm – and optionally your Google Calendar: month, week, work week and day views with the prayer times
+  and your alarms drawn in, prayer times for any date, and the next event on the home screen.
 - **Weather** next to the calendar on the home screen (icon and temperature) for a location of your choice;
   tap it for the forecast: now, the next 24 hours and today plus the following days (up to 16).
 
@@ -251,7 +252,7 @@ and a tap only says why.
 | Audio | Output device, master volume, timer sound (sound, volume, auto stop), azaan files and reminder/alarm sounds (upload, play, **rename**, delete) |
 | Date & time | Sync status and *Sync now*, 24-hour clock, azaan after a restart, time zone, manual clock |
 | Wi-Fi | Networks in range (tap to connect, password with the on-screen keyboard), other/hidden network, saved networks (forget), Wi-Fi country |
-| Calendar | Google account (client, sign in/out, sync), shown calendars, default calendar for new events, next event on the home screen |
+| Calendar | Calendars on this device (add, name, colour, show/hide, delete), the calendar new events go to, Google account (optional), next event on the home screen |
 | Extras | Night mode, Ramadan, extra times, Islamic days, dua text, **weather** (on/off, location search), location and Qibla, theme |
 | Access & backup | Setup guide, connect from another device (current address, port and QR code), PIN for other devices, backup/restore (.zip, optionally with audio), event log |
 | Updates | Installed version, what is new, *Check now*, *Update*, manual or automatic updates |
@@ -276,23 +277,35 @@ result and *Save* – the new weather appears within seconds.
 or the timer (five wrong PINs lock that device out for a minute). The home screen, Stop, Snooze and the night-mode
 wake-up stay open to everyone on the network.
 
-## Calendar (Google Calendar)
+## Calendar
 
-Tap the calendar box on the home screen (it shows your next event once Google is connected) or the date under the clock.
+Tap the calendar box on the home screen (it shows your next event) or the date under the clock. Everything works on
+the device itself; Google Calendar is optional.
 
 - **Views:** Month, Week, Work week (Mon–Fri) and Day; ‹ Today › to move. The week and day views show each prayer
   time as a thin gold band behind your events. Tap a day (month view) for its prayer times and events; **Go to date**
-  shows any date. Tap a time slot (week/day) or **+ New event** to create an event; tap an event to see, edit or
-  delete it. In the editor, *Start at a prayer time* takes that day's prayer time.
+  shows any date. In the editor, *Start at a prayer time* takes that day's prayer time.
+- **Calendars on this device:** *My calendar* is there from the start; add more (Family, Mosque, Work …) with their
+  own colour in **Settings → Calendar**, show or hide them, rename or delete them. Stored in
+  `config/local_calendar.json` and included in backups.
+- **Events:** **+ New** (or a tap on a time slot) → *Event*: title, calendar, all day or times, location, notes,
+  *Repeat* (every day, week, month or year, optionally until a date) and a *Reminder* (at the start, 5 min … 1 day
+  before). Changing a repeating event changes all repetitions; deleting asks *Only this day* or *All*.
+- **Reminders and alarms are one feature:** an event's reminder rings exactly like an alarm (full-screen notice,
+  Snooze, Stop, the reminder chime; the azaan has priority) and events with a reminder show a 🔔. Every alarm –
+  also "15 min before Fajr" – appears in the calendar as a ⏰ entry; tap it to edit it. **+ New** → *Alarm* (or a
+  tap on a time slot) creates an alarm at that day and time in the alarm editor and comes back to the calendar.
 - **Hijri dates:** every day shows its Hijri date (gold) – in the month cells, under the day headings and in the day
   panel – with the same method, day adjustment and month names as the home screen (Settings → Hijri). With *Change
   at Maghrib* the Maghrib band shows the day that begins then (☾ 12), and today shows the evening date too after
   Maghrib, just like the home screen.
 - **Privacy:** on other devices the calendar needs the PIN; without it the home screen only shows "Busy".
-- **Offline:** events are synced every 5 minutes and kept for the past week and the next two months, so they stay
-  visible without internet (marked "Offline"). Creating or changing events needs internet.
+- **Offline:** this device's calendars never need internet. Google events are synced every 5 minutes and kept for
+  the past week and the next two months, so they stay visible without internet (marked "Offline"); creating or
+  changing Google events needs internet.
 
-**Connecting Google (once, about 15 minutes):**
+**Connecting Google (optional; once, about 15 minutes):**
+
 
 1. Open <https://console.cloud.google.com/>, create a project (e.g. "AzaanHome").
 2. *APIs & Services → Library*: enable the **Google Calendar API**.

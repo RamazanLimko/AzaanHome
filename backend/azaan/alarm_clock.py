@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 
 
 TIMER_ID = "timer"
+REMINDER = "rem:"  # alarm ids of calendar reminders
 
 
 class AlarmError(ValueError):
@@ -50,6 +51,7 @@ class AlarmClock:
         self._next_cache: tuple[str, dict | None] | None = None
         self.timer: dict | None = None  # {"ends": datetime, "total": seconds, "label": str}
         self._timer_alarm: Alarm | None = None
+        self._reminders: dict[str, Alarm] = {}  # calendar reminders ring as alarms: "rem:<event id>" -> Alarm
 
     # ------------------------------------------------------------------ data
 
@@ -62,6 +64,8 @@ class AlarmClock:
     def get(self, alarm_id: str) -> Alarm | None:
         if alarm_id == TIMER_ID:
             return self._timer_alarm
+        if alarm_id.startswith(REMINDER):
+            return self._reminders.get(alarm_id)
         return next((a for a in self.alarms if a.id == alarm_id), None)
 
     # ------------------------------------------------------------------ kitchen timer
@@ -158,7 +162,18 @@ class AlarmClock:
                 if when:
                     # the ring time is part of the key, so an edited alarm can ring again the same day
                     out.append(Event(when, ALARM, f"{a.id}@{when:%Y%m%dT%H%M}", d, ref=a.id))
+        # reminders of events in this device's calendars ring like an alarm (screen + reminder sound)
+        for when, occ in self.s.localcal.reminders_on(d, self.s.settings.calendar.hidden):
+            ref = REMINDER + occ["id"]
+            start = (occ["start"][:10] if occ["all_day"] else self.s.format_time(datetime.fromisoformat(occ["start"])))
+            self._reminders[ref] = Alarm(id=ref, label=f"{occ['title']} · {start}"[:60], sound=self._reminder_sound(),
+                                         volume=70, fade_in_seconds=0, snooze_minutes=5, auto_stop_minutes=2,
+                                         repeat=Repeat.DAYS, days=list(range(7)))
+            out.append(Event(when, ALARM, f"{ref}@{when:%Y%m%dT%H%M}", d, ref=ref))
         return out
+
+    def _reminder_sound(self) -> str:
+        return "reminder" if resolve_audio_file(self.s.paths.sounds, "reminder") else self._default_sound()
 
     def next_info(self, alarm: Alarm, now: datetime) -> list[dict]:
         out = []

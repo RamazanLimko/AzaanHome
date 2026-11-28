@@ -60,8 +60,38 @@
     for (const a of m.alarm_anchors || []) labels[a.key] = a.label;
   }
 
+  // opened from another screen (the calendar): edit one alarm, then go back there
+  let returnTo = null;
+  async function openEditor(id, preset, onDone) {
+    await open();
+    if (root.hidden) return;
+    returnTo = onDone || (() => {});
+    root.classList.add("on-top");
+    const a = id ? alarms.find((x) => x.id === id) : null;
+    edit(a || null);
+    if (!a && preset) {
+      Object.assign(editing, preset);
+      if (preset.date) onceMode = "date";
+      original = JSON.stringify(editing);
+      render(true);
+    }
+  }
+
+  // after saving, deleting or "back": return to the screen that opened the editor
+  function finishReturn() {
+    if (!returnTo) return false;
+    const done = returnTo;
+    returnTo = null;
+    editing = null;
+    close();
+    done();
+    return true;
+  }
+
   async function close() {
     if (editing && dirty() && !(await confirmBox("Discard changes?", "This alarm has not been saved.", "Discard", "danger"))) return;
+    returnTo = null;
+    root.classList.remove("on-top");
     root.hidden = true;
     root.replaceChildren();
     editing = null;
@@ -82,7 +112,7 @@
   function renderHeader() {
     if (editing) {
       header.replaceChildren(
-        h("button", { type: "button", class: "s-back", onclick: backToList }, "‹ Alarms"),
+        h("button", { type: "button", class: "s-back", onclick: backToList }, returnTo ? "‹ Calendar" : "‹ Alarms"),
         h("h2", {}, editing.id ? "Edit alarm" : "New alarm"),
         h("button", { type: "button", class: "s-btn primary s-save", onclick: saveAlarm }, "Save"));
     } else {
@@ -173,6 +203,7 @@
   async function backToList() {
     if (dirty() && !(await confirmBox("Discard changes?", "This alarm has not been saved.", "Discard", "danger"))) return;
     editing = null;
+    if (finishReturn()) return;
     render(true);
   }
 
@@ -186,6 +217,7 @@
       const saved = editing.id ? alarms.find((x) => x.id === editing.id) : alarms[alarms.length - 1];
       toast(saved ? `Saved · ${nextText(saved)}` : "Alarm saved");
       editing = null;
+      if (finishReturn()) return;
       render(true);
     } catch (e) {
       showError(e);
@@ -199,6 +231,7 @@
       await load();
       editing = null;
       toast("Alarm deleted");
+      if (finishReturn()) return;
       render(true);
     } catch (e) { showError(e); }
   }
@@ -422,5 +455,5 @@
       laps.length ? h("div", { class: "s-log" }, laps) : null);
   }
 
-  window.AzaanAlarms = { open, close, isOpen: () => !root.hidden };
+  window.AzaanAlarms = { open, openEditor, close, isOpen: () => !root.hidden };
 })();

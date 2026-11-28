@@ -307,6 +307,17 @@ Still open (current behaviour in brackets, all changeable later):
 - **Program and data:** the program folder (`Paths.program`) and the data folder (`AZAAN_HOME`, `Paths.root`) are
   separate, so updates never touch settings, audio or the timetable. `deploy/install.sh` uses
   `~/.local/share/azaanhome` and copies the data of older in-program installs over once.
+- **Local calendars:** `localcal.py`, `config/local_calendar.json` (`calendars` [id, name, colour], `events` [id,
+  calendar_id, title, start/end local wall time or dates (all-day end inclusive), location, description, repeat
+  none|daily|weekly|monthly|yearly, repeat_until, exdates, reminder minutes]). Occurrences are produced in Google's
+  event shape (keys `local|<id>`, repeating ids `<id>~YYYYMMDD`, all-day end exclusive) and merged into
+  `/api/calendar/events` and `/api/calendar/status`; create/update/delete go through the same routes by key
+  (`DELETE …?scope=this|all`); `/api/calendar/local` adds/renames/recolours/deletes calendars. Monthly/yearly skip
+  months without the day (31st, 29 Feb). The home screen's next event is the nearer of Google's and the local one.
+- **Reminders = alarms:** `AlarmClock.events_for_day` adds every local reminder as an alarm event with a transient
+  `Alarm` (id `rem:<occurrence id>`, label "title · time", reminder sound, snooze 5, auto stop 2 min), so ringing,
+  snooze, priority behind the azaan and the ringing screen are the alarm's. `/api/calendar/alarms` lists alarm
+  occurrences for the calendar (⏰ entries, tap → `AzaanAlarms.openEditor`).
 - **Setup guide:** `config/setup.json` (`done`); a fresh install (no `settings.json` at start) starts with it, an
   existing install is marked done. The kiosk opens `setup.js` once per page load while `setup_needed`; steps:
   welcome, Wi-Fi, time zone, prayer times (calculate / upload / later), speakers + azaan info, PIN, connect a phone

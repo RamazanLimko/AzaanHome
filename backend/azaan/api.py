@@ -21,13 +21,14 @@ from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
 from .alarm_clock import AlarmError
-from .alarms import ALARM_ANCHORS, alarm_from_dict, new_id
+from .alarms import ALARM_ANCHORS, alarm_from_dict, new_id, occurrence_on
 from .extras import EXTRA_LONG_NAMES, compass_point, qibla_bearing
 from .audio import AUDIO_EXTENSIONS, AudioError, Sound, resolve_audio_file
 from .audio_names import LabelError, clean_label, make_file_id
 from .auth import LOCAL_HOSTS, Auth, AuthError
 from . import netinfo, praycalc
 from .wifi import WiFi, WifiError, countries
+from .localcal import COLORS as LOCAL_COLORS, PREFIX as LOCAL_PREFIX, LocalCalendar, LocalCalendarError
 from .hijri import METHOD_LABELS, HijriMethod, to_hijri
 from .prayer_csv import load_prayer_csv, normalize_to_standard_time, write_prayer_csv
 from .service import AzaanService
@@ -74,6 +75,14 @@ class CalendarEventBody(BaseModel):
     all_day: bool = False
     location: str = ""
     description: str = ""
+    repeat: str = "none"  # this device's calendars: none | daily | weekly | monthly | yearly
+    repeat_until: str = ""
+    reminder: int | None = None  # minutes before the start (rings like an alarm)
+
+
+class LocalCalendarBody(BaseModel):
+    name: str
+    color: str = ""
 
 
 class PastedUrlBody(BaseModel):
@@ -375,10 +384,30 @@ def build_router(service: AzaanService, auth: Auth, clock: SystemClock | None, s
             _bad(f"{name}: invalid date/time")
         return d if d.tzinfo else d.replace(tzinfo=service.tz)
 
+    def is_local_key(key: str) -> bool:
+        return key.startswith(LOCAL_PREFIX)
+
+    def local_call(fn, *args):
+        try:
+            r = fn(*args)
+        except LocalCalendarError as exc:
+            _bad(str(exc))
+        service.alarm_clock._changed()  # reminders may have changed
+        step()
+        return r
+
     @guarded.get("/calendar/status")
     def calendar_status() -> dict:
+        """Google accounts and calendars plus the calendars on this device (always there)."""
         c = cal_cfg()
-        return service.gcal.status(c.hidden, c.default_calendar, now())
+        st = service.gcal.status(c.hidden, c.default_calendar, now())
+        local = service.localcal.calendar_list(c.hidden)
+        st["calendars"] = st["calendars"] + local
+        st["local_calendars"] = local
+        valid = {x["key"] for x in st["calendars"] if x["writable"]}
+        st["default_calendar"] = (c.default_calendar if c.default_calendar in valid
+                                  else st["default_calendar"] or local[0]["key"])
+        return st
 
     @guarded.post("/calendar/client")
     def calendar_client(data: dict) -> dict:
@@ -433,19 +462,45 @@ def build_router(service: AzaanService, auth: Auth, clock: SystemClock | None, s
         s, e = parse_dt(start, "start"), parse_dt(end, "end")
         if e <= s or e - s > timedelta(days=100):
             _bad("Range: end after start, at most 100 days")
-        return service.gcal.events_between(s, e, cal_cfg().hidden, now())
+        r = service.gcal.events_between(s, e, cal_cfg().hidden, now())
+        r["events"] = r["events"] + service.localcal.events_between(s, e, cal_cfg().hidden)
+        return r
+
+    @guarded.get("/calendar/alarms")
+    def calendar_alarms(start: str, end: str) -> list[dict]:
+        """Alarms ringing in the range – shown in the calendar like the prayer times."""
+        s, e = parse_dt(start, "start"), parse_dt(end, "end")
+        if e <= s or e - s > timedelta(days=100):
+            _bad("Range: end after start, at most 100 days")
+        ac = service.alarm_clock
+        out = []
+        d = (s - timedelta(days=1)).astimezone(service.tz).date()
+        while d <= e.astimezone(service.tz).date():
+            for a in ac.alarms:
+                if a.enabled and a.runs_on(d):
+                    when = occurrence_on(a, d, service.tz, ac.prayer_times)
+                    if when and s <= when < e:
+                        out.append({"id": a.id, "label": a.label, "at": when.isoformat(),
+                                    "time": service.format_time(when), "kind": a.kind.value})
+            d += timedelta(days=1)
+        return out
 
     def event_dict(body: CalendarEventBody) -> dict:
         d = body.model_dump()
-        d["calendar_key"] = d["calendar_key"] or service.gcal.status(cal_cfg().hidden, cal_cfg().default_calendar, now())["default_calendar"]
+        d["calendar_key"] = d["calendar_key"] or calendar_status()["default_calendar"]
         if not d["end"]:
             d["end"] = d["start"]
         return d
 
     @guarded.post("/calendar/events")
     def calendar_create(body: CalendarEventBody) -> dict:
+        d = event_dict(body)
+        if is_local_key(d["calendar_key"]):
+            ev = local_call(service.localcal.create, d)
+            service.log_event(f"calendar: event '{ev['title']}' created")
+            return ev
         try:
-            ev = service.gcal.create(event_dict(body), now())
+            ev = service.gcal.create(d, now())
         except CalendarError as exc:
             cal_error(exc)
         service.log_event(f"calendar: event '{ev['title']}' created")
@@ -453,6 +508,11 @@ def build_router(service: AzaanService, auth: Auth, clock: SystemClock | None, s
 
     @guarded.patch("/calendar/events/{calendar_key}/{event_id}")
     def calendar_update(calendar_key: str, event_id: str, body: CalendarEventBody) -> dict:
+        if is_local_key(calendar_key):
+            d = event_dict(body)
+            ev = local_call(service.localcal.update, event_id, d)
+            service.log_event(f"calendar: event '{ev['title']}' changed")
+            return ev
         try:
             ev = service.gcal.update(calendar_key, event_id, event_dict(body), now())
         except CalendarError as exc:
@@ -461,13 +521,36 @@ def build_router(service: AzaanService, auth: Auth, clock: SystemClock | None, s
         return ev
 
     @guarded.delete("/calendar/events/{calendar_key}/{event_id}")
-    def calendar_delete(calendar_key: str, event_id: str) -> dict:
+    def calendar_delete(calendar_key: str, event_id: str, scope: str = "this") -> dict:
+        """Google: deletes this event (one occurrence of a repeating one). This device: scope=this leaves this
+        occurrence out of a repeating event, scope=all deletes the whole event."""
+        if is_local_key(calendar_key):
+            local_call(service.localcal.delete, event_id, scope != "all")
+            service.log_event("calendar: event deleted")
+            return {"deleted": True}
         try:
             service.gcal.delete(calendar_key, event_id, now())
         except CalendarError as exc:
             cal_error(exc)
         service.log_event("calendar: event deleted")
         return {"deleted": True}
+
+    @guarded.post("/calendar/local")
+    def local_calendar_add(body: LocalCalendarBody) -> dict:
+        cal = local_call(service.localcal.add_calendar, body.name, body.color)
+        service.log_event(f"calendar '{cal['name']}' created")
+        return calendar_status()
+
+    @guarded.patch("/calendar/local/{key}")
+    def local_calendar_update(key: str, body: LocalCalendarBody) -> dict:
+        local_call(service.localcal.update_calendar, key, body.name, body.color)
+        return calendar_status()
+
+    @guarded.delete("/calendar/local/{key}")
+    def local_calendar_delete(key: str) -> dict:
+        local_call(service.localcal.delete_calendar, key)
+        service.log_event("calendar deleted")
+        return calendar_status()
 
     # ------------------------------------------------------------------ weather location search (settings)
 
@@ -597,6 +680,7 @@ def build_router(service: AzaanService, auth: Auth, clock: SystemClock | None, s
             # the file Timer "Automatic" would use right now (shown next to the choice)
             "timer_auto_sound": service.alarm_clock.resolve_timer_sound("") or None,
             "audio_extensions": list(AUDIO_EXTENSIONS),
+            "calendar_colors": list(LOCAL_COLORS),
             "alarm_anchors": [{"key": k, "label": service.settings.prayers[k].label if k in service.settings.prayers
                                else EXTRA_LONG_NAMES[k]} for k in ALARM_ANCHORS],
             "backlight": service.backlight_hw,
@@ -844,6 +928,9 @@ def build_router(service: AzaanService, auth: Auth, clock: SystemClock | None, s
             if csv_path.exists():
                 z.write(csv_path, "prayer_times.csv")
             z.writestr("audio_names.json", json.dumps(audio_names.to_dict(), indent=2, ensure_ascii=False))
+            local_cal = service.paths.config / "local_calendar.json"
+            if local_cal.exists():
+                z.write(local_cal, "local_calendar.json")
             if audio:
                 for sub, base in (("audio", service.paths.audio), ("sounds", service.paths.sounds)):
                     for f in _list_audio(base):
@@ -889,6 +976,14 @@ def build_router(service: AzaanService, auth: Auth, clock: SystemClock | None, s
         if "alarms.json" in names:
             _atomic_write(service.paths.config / "alarms.json", z.read("alarms.json"))
             service.reload_alarms()
+        if "local_calendar.json" in names:  # the calendars on this device
+            try:
+                json.loads(z.read("local_calendar.json").decode("utf-8"))
+                _atomic_write(service.paths.config / "local_calendar.json", z.read("local_calendar.json"))
+                service.localcal = LocalCalendar(service.paths.config, service.tz)
+                service.alarm_clock._changed()
+            except (ValueError, UnicodeDecodeError):
+                warnings.append("local_calendar.json in the backup is invalid; calendars not restored")
         if csv_text is not None:
             _atomic_write(service.paths.resolve(CSV_TARGET), csv_text.encode("utf-8"))
             new.times.prayer_csv = CSV_TARGET

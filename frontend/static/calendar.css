@@ -93,3 +93,19 @@
 .c-acc-head { margin: 0.8rem 0 0.2rem; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
 .c-tips { margin: 0.3rem 0 0.6rem; padding-left: 1.2rem; font-size: 0.9rem; line-height: 1.45; }
 .c-tips li { margin: 0.25rem 0; }
+
+/* alarms in the calendar: a compact ⏰ entry in the alarm colour */
+.calendar .fc .fc-alarm { --fc-event-bg-color: var(--blue-bg); --fc-event-border-color: var(--blue); --fc-event-text-color: var(--text);
+  border-left: 3px solid var(--blue); font-size: 0.78rem; }
+.calendar .fc .fc-daygrid-event.fc-alarm .fc-daygrid-event-dot { border-color: var(--blue); }
+.calendar .fc-alarm-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 0.2rem; line-height: 1.25; }
+.c-local { display: flex; flex-direction: column; gap: 0.5rem; }
+.c-local[hidden] { display: none; }
+
+/* Settings → Calendar: calendars on this device */
+.c-local-cal { display: flex; align-items: center; gap: 0.7rem; min-height: var(--touch); }
+.c-dot { width: 1.1rem; height: 1.1rem; border-radius: 50%; flex: none; }
+.c-local-name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.c-swatches { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.c-swatch { width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 3px solid transparent; }
+.c-swatch.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg); }

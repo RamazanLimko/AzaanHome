@@ -5,6 +5,16 @@ and versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATC
 
 ## [Unreleased]
 
+## [0.9.3] - 2026-11-28
+
+### Added
+- Calendars on the device, no account needed: several calendars with their own colour (Settings → Calendar),
+  events with repetition (daily, weekly, monthly, yearly, until a date) and a reminder.
+- Reminders and alarms are one feature: an event's reminder rings like an alarm (Snooze, Stop, azaan priority),
+  and every alarm appears in the calendar (⏰); tap it to edit. **+ New** (or a tap on a time slot) adds an event or
+  an alarm.
+- The home screen's next event also comes from the calendars on this device.
+
 ## [0.9.2] - 2026-11-28
 
 ### Fixed

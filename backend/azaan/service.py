@@ -20,6 +20,7 @@ from .alarm_clock import AlarmClock
 from .audio import AUDIO_EXTENSIONS, AudioError, AudioManager, Sound, resolve_audio_file
 from .audio_names import AudioNames
 from .gcal import GoogleCalendar
+from .localcal import LocalCalendar
 from .weather import Weather
 from . import __version__
 from .updater import HEALTHY_AFTER, UpdateError, Updater
@@ -214,6 +215,7 @@ class AzaanService:
         self.audio_names = AudioNames(paths.config / "audio_names.json")  # display names of the audio files
         self.weather = Weather(paths.config / "weather.json")  # fetched in the background (server loop)
         self.gcal = GoogleCalendar(paths.config, tz)  # Google Calendar; synced in the background (server loop)
+        self.localcal = LocalCalendar(paths.config, tz)  # calendars on this device
         self.updater = Updater(paths.program, paths.config / "update.json")  # checked in the background
         self._started_at: datetime | None = None
         self._update_pending = self.updater.pending() is not None  # just switched to this version?
@@ -258,6 +260,7 @@ class AzaanService:
     def set_timezone(self, tz: tzinfo) -> None:
         """Switch to a new system time zone without restarting (events are recomputed)."""
         self.tz = tz
+        self.localcal.tz = tz
         self.scheduler = Scheduler(self._events_for_day)
         self._log(f"time zone changed to {tz}")
 
@@ -817,14 +820,21 @@ class AzaanService:
         """The calendar row on the home screen (the next event is replaced by "Busy" for devices without the PIN)."""
         c = self.settings.calendar
         g = self.gcal
-        nxt = g.next_event(c.hidden, now) if (g.connected and c.show_next) else None
+        nxt = None
+        if c.show_next:  # the nearer of Google's and this device's next event
+            cands = [e for e in ((g.next_event(c.hidden, now) if g.connected else None),
+                                 self.localcal.next_event(c.hidden, now)) if e]
+            starts = lambda e: (datetime.fromisoformat(e["start"]) if not e["all_day"] else
+                                datetime.combine(date.fromisoformat(e["start"][:10]), datetime.max.time(), tzinfo=self.tz))
+            nxt = min(cands, key=lambda e: (not e["running"], starts(e))) if cands else None
         if nxt:
             s = datetime.fromisoformat(nxt["start"]) if not nxt["all_day"] else None
             d = (s.astimezone(self.tz).date() if s else date.fromisoformat(nxt["start"][:10]))
             today = now.astimezone(self.tz).date()
             day = "Today" if d == today else "Tomorrow" if d == today + timedelta(days=1) else f"{d:%a %d %b}"
             nxt["when"] = "now" if nxt["running"] else (f"{day} · all day" if nxt["all_day"] else f"{day} · {self._fmt(s)}")
-        return {"connected": g.connected, "next": nxt, "offline": g.offline(now), "show_next": c.show_next}
+        return {"connected": g.connected or bool(self.localcal.events), "next": nxt, "offline": g.offline(now),
+                "show_next": c.show_next}
 
     def format_time(self, when: datetime) -> str:
         return self._fmt(when)

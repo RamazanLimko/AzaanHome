@@ -30,6 +30,10 @@ If the fullscreen browser does not start: add `$HOME/azaanhome/deploy/kiosk/azaa
 - [ ] **Settings → Wi-Fi:** connect to another network and back; *Forget* removes a saved network. On a Pi without a
       Wi-Fi country the screen asks for the country and *Turn on Wi-Fi* enables it.
 
+- [ ] Calendar without Google: **+ New → Event** with *Repeat: every week* and *Reminder: 5 min before* – the
+      reminder rings at the right time (full screen, Snooze/Stop); **+ New → Alarm** at a slot – it appears as ⏰ in
+      the calendar and in the alarm list. Settings → Calendar: a second calendar with its own colour.
+
 ## 2. Audio (USB speakers)
 
 - [ ] **Settings → Audio** lists the USB speakers; upload an azaan recording, choose it for Fajr in Settings →

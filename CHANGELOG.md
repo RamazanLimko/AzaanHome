@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATC
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-11-28
+
+### Fixed
+- Installer: on Debian and Raspberry Pi OS Trixie it chose the placeholder package "chromium-browser", the package
+  installation failed and the installer stopped before setting anything up. It now installs "chromium" there.
+
 ## [0.9.0] - 2026-11-28
 
 First public **beta** of AzaanHome, free software under the GNU GPL v3 or later. Please report problems as GitHub

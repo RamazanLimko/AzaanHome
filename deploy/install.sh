@@ -58,9 +58,17 @@ say "AzaanHome ${VERSION:+$VERSION }in $APP_DIR for user $USER_NAME (data in $DA
 # ------------------------------------------------------------------ 1. system packages
 if [ "$SYSTEM" = 1 ]; then
   say "Installing system packages (mpv, Chromium, Python venv, Noto fonts incl. Arabic)"
-  BROWSER_PKG=chromium-browser
-  if ! apt-cache show chromium-browser >/dev/null 2>&1; then BROWSER_PKG=chromium; fi
   run sudo apt-get update
+  # The browser: keep the Chromium that is already installed; otherwise "chromium" (Debian, Raspberry Pi OS Trixie)
+  # and only where that does not exist the older "chromium-browser" (on Trixie that name is a placeholder or an old
+  # Bookworm build and must not be chosen).
+  installed() { dpkg-query -W -f='${Status}' "$1" 2>/dev/null | grep -q "ok installed"; }
+  available() { apt-cache policy "$1" 2>/dev/null | grep -q 'Candidate: [0-9]'; }
+  if installed chromium; then BROWSER_PKG=chromium
+  elif installed chromium-browser; then BROWSER_PKG=chromium-browser
+  elif available chromium; then BROWSER_PKG=chromium
+  else BROWSER_PKG=chromium-browser
+  fi
   run sudo apt-get install -y mpv "$BROWSER_PKG" python3-venv fonts-noto-core fonts-noto-ui-core curl
 fi
 

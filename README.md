@@ -254,7 +254,7 @@ and a tap only says why.
 | Wi-Fi | Networks in range (tap to connect, password with the on-screen keyboard), other/hidden network, saved networks (forget), Wi-Fi country |
 | Calendar | Calendars on this device (add, name, colour, show/hide, delete), the calendar new events go to, Google account (optional), next event on the home screen |
 | Extras | Night mode, Ramadan, extra times, Islamic days, dua text, **weather** (on/off, location search), location and Qibla, theme |
-| Access & backup | Setup guide, connect from another device (current address, port and QR code), PIN for other devices, backup/restore (.zip, optionally with audio), event log |
+| Access & backup | Restart AzaanHome or the device, shut down, setup guide, connect from another device (current address, port and QR code), PIN for other devices, backup/restore (.zip, optionally with audio), event log |
 | Updates | Installed version, what is new, *Check now*, *Update*, manual or automatic updates |
 
 **Audio files and their names:** every uploaded file keeps a permanent id (the name it is stored under) that

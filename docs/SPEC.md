@@ -318,6 +318,10 @@ Still open (current behaviour in brackets, all changeable later):
   `Alarm` (id `rem:<occurrence id>`, label "title · time", reminder sound, snooze 5, auto stop 2 min), so ringing,
   snooze, priority behind the azaan and the ringing screen are the alarm's. `/api/calendar/alarms` lists alarm
   occurrences for the calendar (⏰ entries, tap → `AzaanAlarms.openEditor`).
+- **Restart / shut down:** `power.py`, `POST /api/system/restart-app|reboot|poweroff` (PIN from other devices).
+  Device actions use `systemctl reboot|poweroff` when logind answers CanReboot/CanPowerOff = "yes" for the service
+  (Raspberry Pi OS), otherwise the sudoers rule; the app restart only works when the process is the "azaan" user
+  service's main PID. Actions run 1.5 s after the answer.
 - **Setup guide:** `config/setup.json` (`done`); a fresh install (no `settings.json` at start) starts with it, an
   existing install is marked done. The kiosk opens `setup.js` once per page load while `setup_needed`; steps:
   welcome, Wi-Fi, time zone, prayer times (calculate / upload / later), speakers + azaan info, PIN, connect a phone

@@ -6,4 +6,6 @@ azaan ALL=(root) NOPASSWD: /usr/bin/timedatectl set-timezone *, \
                            /usr/bin/timedatectl set-ntp true, \
                            /usr/bin/timedatectl set-ntp false, \
                            /usr/bin/systemctl restart systemd-timesyncd, \
-                           /usr/bin/raspi-config nonint do_wifi_country *
+                           /usr/bin/raspi-config nonint do_wifi_country *, \
+                           /usr/bin/systemctl reboot, \
+                           /usr/bin/systemctl poweroff

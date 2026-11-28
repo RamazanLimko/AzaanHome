@@ -5,6 +5,12 @@ and versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATC
 
 ## [Unreleased]
 
+## [0.9.4] - 2026-11-28
+
+### Added
+- Settings → Access & backup → Device: **Restart AzaanHome**, **Restart device** and **Shut down** (with a
+  confirmation). Works without extra permissions on Raspberry Pi OS; the installer also adds a sudoers fallback.
+
 ## [0.9.3] - 2026-11-28
 
 ### Added

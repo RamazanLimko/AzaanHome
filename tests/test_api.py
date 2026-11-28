@@ -605,3 +605,42 @@ def test_calendar_sign_in_privacy_and_events(local, remote, env):
     st = local.post("/api/calendar/logout").json()
     assert not st["connected"] and fake.revoked and local.get("/api/state").json()["calendar"]["next"] is None
     assert local.delete("/api/calendar/client").json()["client_configured"] is False
+
+
+# ---------------------------------------------------------------- restart / shut down
+
+
+def test_restart_and_shut_down(env, local, remote, monkeypatch):
+    from azaan import power as power_mod
+    import os
+    calls, later, main_pid = [], [], ["0"]
+    answers = {"CanReboot": '"yes"', "CanPowerOff": '"challenge"'}
+
+    def run(args, timeout=0):
+        calls.append(args)
+        if args[0] == "busctl":
+            return 0, f"s {answers[args[-1]]}"
+        if args[:3] == ["sudo", "-n", "-l"]:
+            return (0, "") if args[-1] == "poweroff" else (1, "")
+        if args[:3] == ["systemctl", "--user", "show"]:
+            return 0, main_pid[0]
+        return 0, ""
+
+    monkeypatch.setattr(power_mod.shutil, "which", lambda name: "/usr/bin/busctl")
+    env[1].power = power_mod.Power(run=run, delay=0, later=lambda s, fn: later.append(fn))
+    assert remote.post("/api/system/reboot").status_code == 401  # PIN on other devices
+    assert local.post("/api/system/reboot").json() == {"ok": True, "action": "reboot"}
+    later.pop()()
+    assert calls[-1] == ["systemctl", "reboot"]  # logind allows it: no sudo
+    local.post("/api/system/poweroff")
+    later.pop()()
+    assert calls[-1] == ["sudo", "-n", "/usr/bin/systemctl", "poweroff"]  # only via the sudoers rule
+    answers["CanReboot"] = '"challenge"'
+    r = local.post("/api/system/reboot")
+    assert r.status_code == 409 and "run the installer again" in r.json()["detail"] and not later
+    assert local.post("/api/system/restart-app").status_code == 409  # not the azaan service's process
+    main_pid[0] = str(os.getpid())
+    assert local.post("/api/system/restart-app").status_code == 200
+    later.pop()()
+    assert calls[-1] == ["systemctl", "--user", "restart", "azaan"]
+    assert local.post("/api/system/explode").status_code == 404

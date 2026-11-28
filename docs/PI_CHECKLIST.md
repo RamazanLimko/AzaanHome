@@ -34,6 +34,9 @@ If the fullscreen browser does not start: add `$HOME/azaanhome/deploy/kiosk/azaa
       reminder rings at the right time (full screen, Snooze/Stop); **+ New → Alarm** at a slot – it appears as ⏰ in
       the calendar and in the alarm list. Settings → Calendar: a second calendar with its own colour.
 
+- [ ] Settings → Access & backup → Device: *Restart AzaanHome* (back in seconds), *Restart device* (back after about
+      a minute, kiosk starts by itself), *Shut down* (screen goes dark; starts again after a power cycle).
+
 ## 2. Audio (USB speakers)
 
 - [ ] **Settings → Audio** lists the USB speakers; upload an azaan recording, choose it for Fajr in Settings →

@@ -27,6 +27,7 @@ from .audio import AUDIO_EXTENSIONS, AudioError, Sound, resolve_audio_file
 from .audio_names import LabelError, clean_label, make_file_id
 from .auth import LOCAL_HOSTS, Auth, AuthError
 from . import netinfo, praycalc
+from .power import Power, PowerError
 from .wifi import WiFi, WifiError, countries
 from .localcal import COLORS as LOCAL_COLORS, PREFIX as LOCAL_PREFIX, LocalCalendar, LocalCalendarError
 from .hijri import METHOD_LABELS, HijriMethod, to_hijri
@@ -1052,6 +1053,25 @@ def build_router(service: AzaanService, auth: Auth, clock: SystemClock | None, s
         st = wifi_call(wifi.set_country, body.code)
         service.log_event(f"Wi-Fi country set to {body.code.upper()}")
         return st
+
+    # ------------------------------------------------------------------ restart / shut down
+
+    @guarded.post("/system/{action}")
+    def system_action(action: str) -> dict:
+        """restart-app (only AzaanHome), reboot (the device) or poweroff."""
+        power = getattr(service, "power", None) or Power()  # tests put a fake one on the service
+        try:
+            if action == "restart-app":
+                power.restart_app()
+            elif action in ("reboot", "poweroff"):
+                power.device(action)
+            else:
+                _bad("Unknown action", 404)
+        except PowerError as exc:
+            _bad(str(exc), 409)
+        service.log_event({"restart-app": "AzaanHome restarting", "reboot": "device restarting",
+                           "poweroff": "device shutting down"}[action])
+        return {"ok": True, "action": action}
 
     # ------------------------------------------------------------------ setup guide (first start)
 

@@ -520,6 +520,14 @@
       window.AzaanParts.wifiPanel())];
   }
 
+  // restart AzaanHome / restart or shut down the device (after a confirmation)
+  async function power(action, title, text, okLabel, done) {
+    if (!(await confirmBox(title, text, okLabel, action === "poweroff" ? "danger" : "primary"))) return;
+    await api("POST", `/api/system/${action}`);
+    close();
+    toast(done);
+  }
+
   function renderAccess() {
     const pinBox = h("div");
     const logBox = h("div", { class: "s-log" }, statusLine("muted", "Loading…"));
@@ -553,6 +561,15 @@
 
     let withAudio = false;
     return [
+      section("Device", "Restart AzaanHome or the whole device, or shut it down before unplugging the power.",
+        h("div", { class: "s-row-wrap" },
+          button("Restart AzaanHome", () => power("restart-app", "Restart AzaanHome?",
+            "Only the app restarts; the screen is back in a few seconds.", "Restart", "AzaanHome is restarting…")),
+          button("Restart device", () => power("reboot", "Restart the device?",
+            "The whole device restarts; AzaanHome is back after about a minute.", "Restart", "The device is restarting – back in about a minute…")),
+          button("Shut down", () => power("poweroff", "Shut the device down?",
+            "Use this before unplugging the power. To start it again, unplug the power and plug it back in. No azaan or alarm sounds while it is off.",
+            "Shut down", "The device is shutting down – unplug the power when the screen is dark."), "danger"))),
       section("Setup guide", "The step-by-step guide from the first start: Wi-Fi, time zone, prayer times, sound, PIN and connecting your phone.",
         h("div", { class: "s-row-wrap" }, button("Start the setup guide", () => { close(); window.AzaanSetup && window.AzaanSetup.open(); }, "primary"))),
       section("Connect from another device", "Open the app on a phone, tablet or computer in the same network (Wi-Fi). Settings, alarms and the calendar ask for the PIN there.", connectBox()),
